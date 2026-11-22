@@ -5,7 +5,7 @@ import PageTransition from "../components/PageTransition";
 
 export default function Projects() {
   const [filter, setFilter] = useState("All Systems");
-  const categories = ["All Systems", "GenAI", "RAG", "Machine Learning", "Data Engineering"];
+  const categories = ["All Systems", "GenAI", "RAG", "Machine Learning", "Data Engineering", "Interactive Web"];
 
   const filteredProjects =
     filter === "All Systems"
@@ -97,6 +97,8 @@ export default function Projects() {
                       ? "auto_awesome"
                       : project.category === "Machine Learning"
                       ? "psychology"
+                      : project.category === "Interactive Web"
+                      ? "movie"
                       : "storage"}
                   </span>
                 </div>

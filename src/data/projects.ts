@@ -127,6 +127,27 @@ export const projects: Project[] = [
     links: {}
   },
   {
+    id: "shalvi-deepak-wedding-invite",
+    title: "Cinematic Wedding Invitation: Dr. Shalvi & Dr. Deepak",
+    tagline: "Scroll-driven film and 3D journey for a Bihari wedding in Muzaffarpur",
+    description:
+      "A mobile-first wedding invitation that plays like a short film as the guest scrolls. A golden palace gate dissolves into the invitation film, then a walk down a Shahi litchi orchard; both are WebP frame sequences painted to a canvas and scrubbed by scroll, so they run forward and backward smoothly even on iPhones, where scrubbing a video element stutters. A Three.js journey then moves through procedural Bihar wedding scenes for each of the eight functions from 7 to 13 December, blending sky, lighting and venue between dates. It has a Hindi / English toggle with typography tuned separately for each script, a scratch-to-reveal date with a live countdown, dated event cards with directions and add-to-calendar, and RSVP and sharing over WhatsApp. Built for real phones: lighter bloom on weaker devices, a capped adaptive pixel ratio and a plain fade for reduced-motion users. Deploys to Vercel on every push to main.",
+    category: "Interactive Web",
+    tags: ["Three.js", "Scroll Storytelling", "Canvas Frame Sequences", "Hindi + English", "Vite", "Mobile-first", "Vercel"],
+    image: "/images/opt/shalvi-deepak-wedding-invite.jpg",
+    featured: true,
+    status: "Live",
+    impact: [
+      { metric: "Scroll films", value: "2 (133 frames)" },
+      { metric: "3D scenes", value: "8 functions" },
+      { metric: "Languages", value: "Hindi + English" },
+      { metric: "Target", value: "Phones first" }
+    ],
+    links: {
+      demo: "https://shalvi-deepak-wedding.vercel.app"
+    }
+  },
+  {
     id: "ascend-agentic-harness",
     title: "Ascend Agentic Harness",
     tagline: "AI-Assisted Delivery Framework on Claude Code",

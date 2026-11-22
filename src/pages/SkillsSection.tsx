@@ -27,7 +27,7 @@ export default function SkillsSection({ onOpenResume }: Props) {
   const [showAllAwards, setShowAllAwards] = useState(false);
 
   const handleResume = onOpenResume || (() => {
-    window.open("/Chiranjeev_Kumar_Resume_Oct2026.pdf", "_blank");
+    window.open("/Chiranjeev_Kumar_Resume_Nov2026.pdf", "_blank");
   });
 
   const skillCategories = [

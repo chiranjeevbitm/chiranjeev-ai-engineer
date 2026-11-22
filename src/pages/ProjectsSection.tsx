@@ -139,7 +139,7 @@ export default function ProjectsSection() {
   const [showAll, setShowAll] = useState(false);
   const [reposOpen, setReposOpen] = useState(false);
   const { repos, status: repoStatus } = useGitHubRepos(reposOpen);
-  const categories = ["All Systems", "GenAI", "RAG", "Machine Learning", "Data Engineering"];
+  const categories = ["All Systems", "GenAI", "RAG", "Machine Learning", "Data Engineering", "Interactive Web"];
 
   const filtered =
     filter === "All Systems"
