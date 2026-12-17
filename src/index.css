@@ -10,6 +10,11 @@
     --text-muted: #666666;
     --border: #e0e0e0;
     --accent: #2563eb;
+    /* Theme-aware token colours (RGB channels) so text keeps readable contrast in both modes */
+    --c-primary: 2 114 176;
+    --c-secondary: 14 116 144;
+    --c-on-surface: 17 17 17;
+    --c-on-surface-variant: 71 85 105;
     /* Legacy alias variables — used across all component files */
     --on-surface: var(--text);
     --on-surface-variant: var(--text-muted);
@@ -26,6 +31,10 @@
     --text-muted: #888888;
     --border: #2a2a2a;
     --accent: #60a5fa;
+    --c-primary: 14 165 233;
+    --c-secondary: 56 189 248;
+    --c-on-surface: 240 240 240;
+    --c-on-surface-variant: 168 168 168;
     /* Legacy alias variables — used across all component files */
     --on-surface: var(--text);
     --on-surface-variant: var(--text-muted);

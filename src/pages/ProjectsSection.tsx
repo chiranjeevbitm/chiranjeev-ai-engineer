@@ -1,14 +1,17 @@
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ExternalLink, Code2, Star, FolderOpen, Mail, Play, Puzzle } from "lucide-react";
-import { projects, claudeSkills, type Project } from "../data/projects";
+import { projects as allProjects, claudeSkills, HEALTHCARE_PROJECT_IDS, type Project } from "../data/projects";
+
+// Healthcare work has its own section, so it is left out of this grid.
+const projects = allProjects.filter((p) => !HEALTHCARE_PROJECT_IDS.includes(p.id));
 import { GITHUB_PROFILE, GITHUB_USER, langColor, updatedLabel, useGitHubRepos } from "../lib/github";
 import { Collapsible, ToggleButton } from "../components/Collapsible";
 import { useMode } from "../context/ModeContext";
 
 const INITIAL_COUNT = 6;
 
-function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({ project }: { project: Project }) {
   const { is3D } = useMode();
   const [open, setOpen] = useState(false);
   const tiltRef = useRef<HTMLDivElement>(null);
@@ -92,7 +95,7 @@ function ProjectCard({ project }: { project: Project }) {
                   {project.impact.map((item, i) => (
                     <div key={i}>
                       <div className="text-sm font-bold text-cyan-600 dark:text-cyan-400">{item.value}</div>
-                      <div className="text-[10px] text-gray-600 dark:text-[var(--on-surface-variant)]">{item.metric}</div>
+                      <div className="text-xs text-gray-600 dark:text-[var(--on-surface-variant)]">{item.metric}</div>
                     </div>
                   ))}
                 </div>
@@ -220,7 +223,7 @@ export default function ProjectsSection() {
                 >
                   <div className="flex items-center justify-between gap-3 mb-2">
                     <span className="font-code-sm text-code-sm text-primary dark:text-[#d0bcff] font-bold break-all">{skill.name}</span>
-                    <span className="shrink-0 text-[11px] font-code-sm px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-[#d0bcff] dark:bg-[#d0bcff]/10 dark:border-[#d0bcff]/20">
+                    <span className="shrink-0 text-xs font-code-sm px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-[#d0bcff] dark:bg-[#d0bcff]/10 dark:border-[#d0bcff]/20">
                       {skill.kind}
                     </span>
                   </div>
@@ -232,7 +235,7 @@ export default function ProjectsSection() {
                   </ul>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {skill.tags.map((tag) => (
-                      <span key={tag} className="font-code-sm text-[11px] px-2 py-0.5 bg-white/5 rounded-lg border border-primary/10 text-[var(--on-surface)] dark:border-[#d0bcff]/10">
+                      <span key={tag} className="font-code-sm text-xs px-2 py-0.5 bg-white/5 rounded-lg border border-primary/10 text-[var(--on-surface)] dark:border-[#d0bcff]/10">
                         {tag}
                       </span>
                     ))}
@@ -286,15 +289,15 @@ export default function ProjectsSection() {
                               className="w-2.5 h-2.5 rounded-full"
                               style={{ backgroundColor: langColor(repo.language), boxShadow: `0 0 8px ${langColor(repo.language)}` }}
                             ></span>
-                            <span className="text-[12px] text-outline font-code-sm">{repo.language}</span>
+                            <span className="text-[12px] text-on-surface-variant font-code-sm">{repo.language}</span>
                           </div>
                         )}
                         {repo.stars > 0 && (
-                          <span className="flex items-center gap-1 text-[12px] text-outline font-code-sm">
+                          <span className="flex items-center gap-1 text-[12px] text-on-surface-variant font-code-sm">
                             <Star className="w-3.5 h-3.5" /> {repo.stars}
                           </span>
                         )}
-                        <span className="text-[12px] text-outline font-code-sm">{updatedLabel(repo.pushedAt)}</span>
+                        <span className="text-[12px] text-on-surface-variant font-code-sm">{updatedLabel(repo.pushedAt)}</span>
                       </div>
                     </a>
                   ))}

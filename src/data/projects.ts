@@ -23,6 +23,14 @@ export interface GitHubRepo {
   pushedAt: string; // ISO date of the last push
 }
 
+/** Shown in the "My Healthcare Domain Work" section instead of the general project grid. */
+export const HEALTHCARE_PROJECT_IDS = [
+  "itm-hospital-hms",
+  "arogya-rx-dr-deepak",
+  "doctor-appointment-form",
+  "arogya-ai-pulse-abdm",
+];
+
 export const projects: Project[] = [
   {
     id: "ap-invoice-hold-resolution",
@@ -82,7 +90,8 @@ export const projects: Project[] = [
     ],
     links: {
       demo: "https://arogya-rx-demo.vercel.app/",
-      github: "https://github.com/chiranjeevbitm/arogya-rx-demo"
+      github: "https://github.com/chiranjeevbitm/arogya-rx-demo",
+      article: "https://medium.com/@chiranjeevkumar47/arogya-rx-a-hindi-first-prescription-app-for-indian-clinics-ed10e1e482f8"
     }
   },
   {
@@ -104,7 +113,8 @@ export const projects: Project[] = [
       { metric: "Clinic", value: "Muzaffarpur" }
     ],
     links: {
-      github: "https://github.com/chiranjeevbitm/arogya-rx-dr-deepak"
+      github: "https://github.com/chiranjeevbitm/arogya-rx-dr-deepak",
+      article: "https://medium.com/@chiranjeevkumar47/arogya-rx-a-hindi-first-prescription-app-for-indian-clinics-ed10e1e482f8"
     }
   },
   {
@@ -124,7 +134,8 @@ export const projects: Project[] = [
       { metric: "Hospital", value: "Muzaffarpur" }
     ],
     links: {
-      github: "https://github.com/chiranjeevbitm/itm-hms-demo"
+      github: "https://github.com/chiranjeevbitm/itm-hms-demo",
+      article: "https://medium.com/@chiranjeevkumar47/three-weeks-to-production-building-a-hospital-management-system-for-a-hospital-in-bihar-7b93a32e66cb"
     }
   },
   {
@@ -143,7 +154,9 @@ export const projects: Project[] = [
       { metric: "Hosting", value: "Cloud Run, Mumbai" },
       { metric: "Company", value: "Arogya AI Pulse" }
     ],
-    links: {}
+    links: {
+      article: "https://medium.com/@chiranjeevkumar47/building-an-abdm-m1-gateway-what-it-takes-to-connect-a-hospital-to-indias-digital-health-stack-e6923c87b165"
+    }
   },
   {
     id: "reel-factory",
