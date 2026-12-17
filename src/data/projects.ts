@@ -108,6 +108,82 @@ export const projects: Project[] = [
     }
   },
   {
+    id: "itm-hospital-hms",
+    title: "ITM Hospital HMS",
+    tagline: "Hospital management system for I.T. Memorial Hospital, Muzaffarpur",
+    description:
+      "A hospital management system built with and for I.T. Memorial Hospital in Muzaffarpur, Bihar, now running in production. It covers OPD registration and an appointments queue, coded diagnoses, IPD with ward categories, ward and care teams and NEWS2 vital charts, pharmacy, lab and discharge PDFs, document scanning, voice dictation for doctors and selfie-plus-location staff check-in. Access is role based: any doctor can look up a registered patient, but only the care team edits clinical work. The v2 stack is React + Vite and FastAPI on Azure (Static Web App, App Service, PostgreSQL, Blob Storage), shipped through GitHub Actions with a separate UAT environment. Before release it passed 132 API, 54 web and 108 browser checks, a load test and a role-by-role evaluation of a full hospital day.",
+    category: "Data Engineering",
+    tags: ["Healthcare", "React", "FastAPI", "PostgreSQL", "Azure", "GitHub Actions", "Voice Dictation"],
+    featured: true,
+    status: "In production",
+    impact: [
+      { metric: "Live since", value: "15 Dec 2026" },
+      { metric: "UAT checks", value: "294 passing" },
+      { metric: "Cloud", value: "Azure" },
+      { metric: "Hospital", value: "Muzaffarpur" }
+    ],
+    links: {
+      github: "https://github.com/chiranjeevbitm/itm-hms-demo"
+    }
+  },
+  {
+    id: "arogya-ai-pulse-abdm",
+    title: "Arogya AI Pulse: ABDM Integration Gateway",
+    tagline: "ABHA and Ayushman Bharat Digital Mission integration for hospitals",
+    description:
+      "A gateway that lets hospitals and clinics plug into India's Ayushman Bharat Digital Mission (ABDM) without building the integration themselves. Milestone 1 covers ABHA creation and login by Aadhaar, mobile or ABHA address, finding a patient by mobile, and linking records, with every OTP typed by the user and never stored. All 32 mandatory M1 test cases are built, the staging gateway runs on Google Cloud Run in Mumbai against the live ABDM Sandbox, and 23 of 31 cases passed in the first live run. Functional testing and the security audit come next on the way to ABDM approval.",
+    category: "Data Engineering",
+    tags: ["Healthcare", "ABDM", "ABHA", "FastAPI", "Cloud Run", "Supabase", "Integration API"],
+    featured: true,
+    status: "In ABDM Sandbox testing",
+    impact: [
+      { metric: "M1 cases built", value: "32 of 32" },
+      { metric: "Passed live", value: "23 of 31" },
+      { metric: "Hosting", value: "Cloud Run, Mumbai" },
+      { metric: "Company", value: "Arogya AI Pulse" }
+    ],
+    links: {}
+  },
+  {
+    id: "reel-factory",
+    title: "Reel Factory: Automated Hindi Finance Reels",
+    tagline: "Daily topic to finished 50-second Instagram reel, with approval before posting",
+    description:
+      "A daily pipeline for the @chikonomadic Instagram account that finds a timely money or consumer-rule topic, writes a Hindi script of about 170 words, voices it in one take with Sarvam, renders animated cards with HyperFrames and runs a QA pass that flags frozen frames and timing problems. Each reel is packaged and waits for a human \"post\" before it goes out. It runs on Claude Code with scheduled tasks, plus a weekly scout that tracks new tools and versions. It replaced the earlier open-source Reel Studio pipeline.",
+    category: "GenAI",
+    tags: ["Claude Code", "Agents", "Sarvam TTS", "HyperFrames", "Hindi", "Automation"],
+    featured: true,
+    status: "Running daily",
+    impact: [
+      { metric: "Cadence", value: "Daily" },
+      { metric: "Reel length", value: "~50 seconds" },
+      { metric: "Language", value: "हिंदी" },
+      { metric: "Posting", value: "Human approved" }
+    ],
+    links: {}
+  },
+  {
+    id: "claude-skills",
+    title: "Open-Source Claude Skills",
+    tagline: "Work Graph memory and an interior-walkthrough pipeline, packaged as skills",
+    description:
+      "Two Claude skills published on GitHub. work-graph-skill builds a token-cheap Markdown knowledge graph of everything done with Claude (chats, Projects, Claude Code) plus git history, with project hubs, a day-by-day timeline and an error-to-fix log, updated nightly and readable by a person as well as an agent. interior-walkthrough-skill turns a home walkthrough video into per-area redesign prompts and a subtitled walkthrough, with private details scrubbed from the samples.",
+    category: "GenAI",
+    tags: ["Claude Skills", "Knowledge Graph", "Markdown", "Agents", "Open Source"],
+    featured: false,
+    status: "Open source",
+    impact: [
+      { metric: "Skills", value: "2" },
+      { metric: "Work Graph update", value: "Nightly" },
+      { metric: "Licence", value: "Public repos" },
+      { metric: "Runs in", value: "Claude" }
+    ],
+    links: {
+      github: "https://github.com/chiranjeevbitm/work-graph-skill"
+    }
+  },
+  {
     id: "guardian-observability-sdks",
     title: "Guardian & Observability SDKs",
     tagline: "Guardrails and Tracing for Any LangChain / Azure OpenAI App",
