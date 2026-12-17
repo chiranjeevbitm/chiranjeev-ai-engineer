@@ -1,4 +1,4 @@
-const LAST_UPDATED = "November 3, 2026";
+const LAST_UPDATED = "December 17, 2026";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -19,7 +19,7 @@ export default function Footer() {
             <div className="font-code-sm text-code-sm text-[var(--text-muted)]">
               © {currentYear} Chiranjeev Kumar. Production GenAI Specialist.
             </div>
-            <div className="font-code-sm text-code-sm text-[var(--text-muted)]/60 text-xs mt-1">
+            <div className="font-code-sm text-code-sm text-[var(--text-muted)] text-xs mt-1">
               Master's in AI/ML • NVIDIA Certified • Top 0.5% Kaggle
             </div>
           </div>
@@ -33,7 +33,7 @@ export default function Footer() {
                 className="group flex items-center gap-1 font-body-md text-body-md text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
               >
                 {link.label}
-                <span className="text-[10px] opacity-0 group-hover:opacity-100 transition-opacity text-[var(--text-muted)]/40">
+                <span className="text-xs opacity-0 group-hover:opacity-100 transition-opacity text-[var(--text-muted)]">
                   {link.followers}
                 </span>
               </a>
@@ -43,7 +43,7 @@ export default function Footer() {
         {/* Last Updated Badge */}
         <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/60 dark:bg-white/5 border border-white/80 dark:border-white/10">
           <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-          <span className="font-code-sm text-[10px] text-[var(--text-muted)]/70">
+          <span className="font-code-sm text-xs text-[var(--text-muted)]">
             Last updated: {LAST_UPDATED}
           </span>
         </div>

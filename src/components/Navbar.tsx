@@ -11,6 +11,7 @@ interface NavbarProps {
 const navLinks = [
   { section: "home", label: "Home" },
   { section: "experience", label: "Experience" },
+  { section: "healthcare", label: "Healthcare" },
   { section: "skills", label: "Skills" },
   { section: "projects", label: "Projects" },
 ];
@@ -53,15 +54,15 @@ export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
         </button>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-2 lg:gap-gutter">
+        <nav className="hidden lg:flex items-center gap-1 xl:gap-gutter">
           {navLinks.map((link) => (
             <div key={link.section} className="relative flex flex-col items-center">
               <button
                 onClick={() => scrollToSection(link.section)}
                 className={`px-3 py-2 font-label-caps text-label-caps rounded-lg transition-all duration-200 ${
                   isActive(link.section)
-                    ? "text-[#0ea5e9] dark:text-[#d0bcff] bg-primary/5 dark:bg-[#d0bcff]/10"
-                    : "text-[#475569] hover:text-[#0ea5e9] dark:text-[#cbc3d7] dark:hover:text-[#d0bcff]"
+                    ? "text-primary dark:text-[#d0bcff] bg-primary/10 dark:bg-[#d0bcff]/10"
+                    : "text-[#334155] hover:text-primary dark:text-[#cbc3d7] dark:hover:text-[#d0bcff]"
                 }`}
               >
                 {link.label}
@@ -72,14 +73,14 @@ export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
           <ThemeToggle />
           <button
             onClick={onOpenResume}
-            className="ml-2 px-5 py-2 font-label-caps text-label-caps rounded-xl transition-all active:scale-95 bg-[#0ea5e9] text-white shadow-lg shadow-[#0ea5e9]/20 dark:bg-[#d0bcff] dark:text-[#3c0091] dark:shadow-lg dark:shadow-[#d0bcff]/20"
+            className="ml-2 px-5 py-2 font-label-caps text-label-caps rounded-xl transition-all active:scale-95 bg-primary text-white shadow-lg shadow-primary/20 dark:bg-[#d0bcff] dark:text-[#3c0091] dark:shadow-lg dark:shadow-[#d0bcff]/20"
           >
             Resume
           </button>
         </nav>
 
         {/* Mobile hamburger button */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           <ModeToggle />
           <ThemeToggle />
           <button
@@ -110,8 +111,8 @@ export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
 
       {/* Mobile dropdown with slide animation */}
       <div
-        className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out ${
-          mobileOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
+        className={`lg:hidden overflow-hidden transition-all duration-300 ease-in-out ${
+          mobileOpen ? "max-h-[32rem] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
         <div className="backdrop-blur-xl border-t bg-white/95 border-gray-200 dark:bg-[#121212]/95 dark:border-[#121212]/80">
@@ -122,8 +123,8 @@ export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
                 onClick={() => scrollToSection(link.section)}
                 className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl font-label-caps text-label-caps transition-colors ${
                   isActive(link.section)
-                    ? "text-[#0ea5e9] dark:text-[#d0bcff] bg-primary/5 dark:bg-[#d0bcff]/10"
-                    : "text-[#475569] dark:text-[#cbc3d7] hover:bg-black/5 dark:hover:bg-white/5"
+                    ? "text-primary dark:text-[#d0bcff] bg-primary/10 dark:bg-[#d0bcff]/10"
+                    : "text-[#334155] dark:text-[#cbc3d7] hover:bg-black/5 dark:hover:bg-white/5"
                 }`}
               >
                 {link.label}
@@ -132,7 +133,7 @@ export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
             <div className="pt-2">
               <button
                 onClick={() => { setMobileOpen(false); onOpenResume(); }}
-                className="block text-center w-full px-6 py-3 bg-[#0ea5e9] text-white font-label-caps text-label-caps rounded-xl dark:bg-[#d0bcff] dark:text-[#3c0091]"
+                className="block text-center w-full px-6 py-3 bg-primary text-white font-label-caps text-label-caps rounded-xl dark:bg-[#d0bcff] dark:text-[#3c0091]"
               >
                 Resume
               </button>

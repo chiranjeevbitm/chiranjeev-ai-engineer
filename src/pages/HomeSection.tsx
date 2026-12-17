@@ -80,11 +80,11 @@ export default function HomeSection({ onNavigate }: Props) {
               <span className="material-symbols-outlined text-[16px]">verified</span>
               Available for Strategic AI Consulting
             </span>
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 backdrop-blur-md text-purple-400 font-code-sm text-code-sm shadow-sm">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 backdrop-blur-md text-purple-700 dark:text-purple-400 font-code-sm text-code-sm shadow-sm">
               <span className="w-2 h-2 bg-purple-400 rounded-full animate-pulse" />
               NVIDIA Certified Agentic AI
             </span>
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 backdrop-blur-md text-orange-400 font-code-sm text-code-sm shadow-sm">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 backdrop-blur-md text-orange-700 dark:text-orange-400 font-code-sm text-code-sm shadow-sm">
               <span className="material-symbols-outlined text-[16px]">verified</span>
               Claude Certified Developer
             </span>
@@ -108,8 +108,25 @@ export default function HomeSection({ onNavigate }: Props) {
           >
             Production GenAI Specialist building enterprise-scale multi-agent systems, 
             RAG pipelines, and MCP architectures. <strong className="text-[var(--on-surface)]">Master's in AI/ML</strong> | 
-            <strong className="text-purple-400"> NVIDIA Certified</strong> | 
+            <strong className="text-purple-700 dark:text-purple-400"> NVIDIA Certified</strong> | 
             <strong className="text-[var(--on-surface)]"> Top 0.5% Kaggle</strong>
+          </motion.p>
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.25 }}
+            className={`font-body-md text-body-md text-[var(--on-surface-variant)] max-w-2xl mx-auto mb-6 ${is3D ? "lg:mx-0" : ""}`}
+          >
+            Outside Deloitte I build healthcare software for Bihar: a hospital management system live at
+            I.T. Memorial Hospital, the Arogya Rx prescription app in clinic use, and an ABDM gateway in
+            sandbox testing.{" "}
+            <button
+              type="button"
+              onClick={() => onNavigate("healthcare")}
+              className="inline !min-h-0 !min-w-0 font-semibold text-emerald-700 underline underline-offset-4 hover:brightness-110 dark:text-emerald-400"
+            >
+              See my healthcare work
+            </button>
           </motion.p>
           {!is3D && (
             <motion.div
@@ -251,14 +268,14 @@ export default function HomeSection({ onNavigate }: Props) {
               </div>
             </div>
             <div data-scene="certs" className="glass-card-light p-8 rounded-xl glow-hover-light transition-all">
-              <div className="font-label-caps text-label-caps text-purple-400 mb-2 flex items-center gap-2">
+              <div className="font-label-caps text-label-caps text-purple-700 dark:text-purple-400 mb-2 flex items-center gap-2">
                 <Award className="w-4 h-4" /> CERTIFIED
               </div>
               <div className="font-body-md text-body-md text-[var(--on-surface)] font-semibold mb-2">Claude Certified Developer Associate</div>
               <div className="font-code-sm text-code-sm text-[var(--on-surface-variant)]">Anthropic (Developer Associate, Architect, Foundations) • NVIDIA Certified Professional — Agentic AI</div>
               <div className="mt-4 flex flex-wrap gap-2">
                 {["Claude", "Agentic AI", "Multimodal", "LLMs", "DGX"].map((b) => (
-                  <span key={b} className="px-2 py-1 bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs rounded-lg font-code-sm">{b}</span>
+                  <span key={b} className="px-2 py-1 bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-400 text-xs rounded-lg font-code-sm">{b}</span>
                 ))}
               </div>
             </div>

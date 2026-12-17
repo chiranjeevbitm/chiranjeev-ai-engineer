@@ -188,7 +188,7 @@ export default function SkillsSection({ onOpenResume }: Props) {
             >
               <div className="flex justify-between items-start mb-3">
                 <h3 className="text-base font-semibold text-[var(--on-surface)]">{skill.name}</h3>
-                <span className="text-cyan-400 text-xs font-medium">{skill.level}/5</span>
+                <span className="text-cyan-700 dark:text-cyan-400 text-xs font-medium">{skill.level}/5</span>
               </div>
               <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
                 <motion.div
@@ -231,12 +231,12 @@ export default function SkillsSection({ onOpenResume }: Props) {
           </div>
 
           {[
-            { key: "google-cloud", label: "Google Cloud & AI", icon: "☁️", color: "border-l-blue-500 bg-blue-500/5", badge: "bg-blue-500/10 text-blue-400" },
-            { key: "microsoft-azure", label: "Microsoft Azure", icon: "📦", color: "border-l-sky-500 bg-sky-500/5", badge: "bg-sky-500/10 text-sky-400" },
-            { key: "ai-skills", label: "AI Skills & DeepLearning.AI", icon: "🧠", color: "border-l-emerald-500 bg-emerald-500/5", badge: "bg-emerald-500/10 text-emerald-400" },
-            { key: "nvidia-genai", label: "NVIDIA GenAI & GPU", icon: "🚀", color: "border-l-purple-500 bg-purple-500/5", badge: "bg-purple-500/10 text-purple-400" },
-            { key: "platforms", label: "Enterprise Platforms", icon: "⚙️", color: "border-l-orange-500 bg-orange-500/5", badge: "bg-orange-500/10 text-orange-400" },
-            { key: "specialized", label: "Security & Specialized", icon: "🔒", color: "border-l-rose-500 bg-rose-500/5", badge: "bg-rose-500/10 text-rose-400" },
+            { key: "google-cloud", label: "Google Cloud & AI", icon: "☁️", color: "border-l-blue-500 bg-blue-500/5", badge: "bg-blue-500/10 text-blue-700 dark:text-blue-400" },
+            { key: "microsoft-azure", label: "Microsoft Azure", icon: "📦", color: "border-l-sky-500 bg-sky-500/5", badge: "bg-sky-500/10 text-sky-700 dark:text-sky-400" },
+            { key: "ai-skills", label: "AI Skills & DeepLearning.AI", icon: "🧠", color: "border-l-emerald-500 bg-emerald-500/5", badge: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
+            { key: "nvidia-genai", label: "NVIDIA GenAI & GPU", icon: "🚀", color: "border-l-purple-500 bg-purple-500/5", badge: "bg-purple-500/10 text-purple-700 dark:text-purple-400" },
+            { key: "platforms", label: "Enterprise Platforms", icon: "⚙️", color: "border-l-orange-500 bg-orange-500/5", badge: "bg-orange-500/10 text-orange-700 dark:text-orange-400" },
+            { key: "specialized", label: "Security & Specialized", icon: "🔒", color: "border-l-rose-500 bg-rose-500/5", badge: "bg-rose-500/10 text-rose-700 dark:text-rose-400" },
           ].map((group, gi) => {
             const groupCerts = certifications.filter(c => c.category === group.key);
             if (groupCerts.length === 0) return null;
@@ -282,12 +282,12 @@ export default function SkillsSection({ onOpenResume }: Props) {
                             cert.link ? 'cursor-pointer hover:border-primary/40 dark:hover:border-cyan-500/40' : ''
                           }`}
                         >
-                          <div className={`w-8 h-8 flex items-center justify-center rounded-lg font-bold text-[10px] border shrink-0 ${cert.cls}`}>
+                          <div className={`w-8 h-8 flex items-center justify-center rounded-lg font-bold text-xs border shrink-0 ${cert.cls}`}>
                             {cert.initial}
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-semibold text-[var(--on-surface)] truncate leading-tight">{cert.title}</p>
-                            <p className="text-[9px] text-[var(--on-surface-variant)] truncate">{cert.org} • {cert.year}</p>
+                            <p className="text-xs text-[var(--on-surface-variant)] truncate">{cert.org} • {cert.year}</p>
                           </div>
                           {cert.link && (
                             <ExternalLink className="w-3 h-3 text-[var(--on-surface-variant)]/50 shrink-0" />
@@ -361,10 +361,10 @@ export default function SkillsSection({ onOpenResume }: Props) {
             </h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter stage-narrow-2">
               {[
-                { platform: "LinkedIn", followers: "1,900+", metric: "Followers", href: "https://linkedin.com/in/chiranjeev-kumar-07071997", color: "text-blue-400" },
-                { platform: "Kaggle", followers: "Top 0.5%", metric: "Rank (1029/225K)", href: "https://kaggle.com/chiranjeevbit", color: "text-cyan-400" },
-                { platform: "GitHub", followers: "Open Source", metric: "Projects & Contributions", href: "https://github.com/chiranjeevbitm", color: "text-white" },
-                { platform: "LinkedIn Articles", followers: "3.5K+", metric: "Total Impressions", href: "https://linkedin.com/in/chiranjeev-kumar-07071997", color: "text-blue-400" },
+                { platform: "LinkedIn", followers: "1,900+", metric: "Followers", href: "https://linkedin.com/in/chiranjeev-kumar-07071997", color: "text-blue-700 dark:text-blue-400" },
+                { platform: "Kaggle", followers: "Top 0.5%", metric: "Rank (1029/225K)", href: "https://kaggle.com/chiranjeevbit", color: "text-cyan-700 dark:text-cyan-400" },
+                { platform: "GitHub", followers: "Open Source", metric: "Projects & Contributions", href: "https://github.com/chiranjeevbitm", color: "text-slate-900 dark:text-white" },
+                { platform: "LinkedIn Articles", followers: "3.5K+", metric: "Total Impressions", href: "https://linkedin.com/in/chiranjeev-kumar-07071997", color: "text-blue-700 dark:text-blue-400" },
               ].map((item) => (
                 <a
                   key={item.platform}

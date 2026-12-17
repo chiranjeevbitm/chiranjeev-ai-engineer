@@ -6,16 +6,16 @@ export default {
     extend: {
       colors: {
         // Light mode defaults (Tailwind compiles these)
-        primary: "#0ea5e9",
+        primary: "rgb(var(--c-primary) / <alpha-value>)",
         "on-primary": "#ffffff",
         "primary-container": "#e0f2fe",
         "on-primary-container": "#0c4a6e",
-        secondary: "#38bdf8",
+        secondary: "rgb(var(--c-secondary) / <alpha-value>)",
         "on-secondary": "#ffffff",
         tertiary: "#8b5cf6",
         surface: "#f1f5f9",
-        "on-surface": "#0f172a",
-        "on-surface-variant": "#475569",
+        "on-surface": "rgb(var(--c-on-surface) / <alpha-value>)",
+        "on-surface-variant": "rgb(var(--c-on-surface-variant) / <alpha-value>)",
         background: "#f8fafc",
         "on-background": "#0f172a",
         "surface-variant": "#e2e8f0",

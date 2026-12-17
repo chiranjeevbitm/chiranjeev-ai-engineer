@@ -176,7 +176,7 @@ export default function CodeBlock() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 onClick={handleReplay}
-                className="ml-2 text-[10px] px-2 py-0.5 rounded bg-[var(--bg)] text-[var(--text-muted)] border border-[var(--border)] hover:text-[var(--accent)] transition-colors align-middle"
+                className="ml-2 text-xs px-2 py-0.5 rounded bg-[var(--bg)] text-[var(--text-muted)] border border-[var(--border)] hover:text-[var(--accent)] transition-colors align-middle"
               >
                 ↻ replay
               </motion.button>

@@ -3,12 +3,13 @@ import { useOutletContext } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import HomeSection from "./HomeSection";
 import ExperienceSection from "./ExperienceSection";
+import HealthcareSection from "./HealthcareSection";
 import SkillsSection from "./SkillsSection";
 import ProjectsSection from "./ProjectsSection";
 import Footer from "../components/Footer";
 import { scrollPageTo, scrollToSection } from "../lib/scroll";
 
-const SECTION_NAMES = ["home", "experience", "skills", "projects"];
+const SECTION_NAMES = ["home", "experience", "healthcare", "skills", "projects"];
 
 export default function PortfolioScroll() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -82,6 +83,9 @@ export default function PortfolioScroll() {
         </div>
         <div className="snap-start min-h-screen" id="experience" data-section>
           <ExperienceSection />
+        </div>
+        <div className="snap-start min-h-screen" id="healthcare" data-section>
+          <HealthcareSection />
         </div>
         <div className="snap-start min-h-screen" id="skills" data-section>
           <SkillsSection onOpenResume={onOpenResume} />
