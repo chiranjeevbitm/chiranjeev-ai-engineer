@@ -164,26 +164,6 @@ export const projects: Project[] = [
     links: {}
   },
   {
-    id: "claude-skills",
-    title: "Open-Source Claude Skills",
-    tagline: "Work Graph memory and an interior-walkthrough pipeline, packaged as skills",
-    description:
-      "Two Claude skills published on GitHub. work-graph-skill builds a token-cheap Markdown knowledge graph of everything done with Claude (chats, Projects, Claude Code) plus git history, with project hubs, a day-by-day timeline and an error-to-fix log, updated nightly and readable by a person as well as an agent. interior-walkthrough-skill turns a home walkthrough video into per-area redesign prompts and a subtitled walkthrough, with private details scrubbed from the samples.",
-    category: "GenAI",
-    tags: ["Claude Skills", "Knowledge Graph", "Markdown", "Agents", "Open Source"],
-    featured: false,
-    status: "Open source",
-    impact: [
-      { metric: "Skills", value: "2" },
-      { metric: "Work Graph update", value: "Nightly" },
-      { metric: "Licence", value: "Public repos" },
-      { metric: "Runs in", value: "Claude" }
-    ],
-    links: {
-      github: "https://github.com/chiranjeevbitm/work-graph-skill"
-    }
-  },
-  {
     id: "guardian-observability-sdks",
     title: "Guardian & Observability SDKs",
     tagline: "Guardrails and Tracing for Any LangChain / Azure OpenAI App",
@@ -625,4 +605,69 @@ export const certifications: Certification[] = [
   { initial: "U", title: "GenAI Risk & Cyber Security", org: "Udemy", year: "2024", cls: "bg-rose-500/10 text-rose-400 border-rose-500/20", category: "specialized" },
   { initial: "S", title: "The Complete SQL Bootcamp", org: "Udemy", year: "2023", cls: "bg-rose-500/10 text-rose-400 border-rose-500/20", category: "specialized", link: "https://www.linkedin.com/in/chiranjeev-kumar-07071997/overlay/Certifications/1095455859/treasury?profileId=ACoAACQphUUB5mPzUPWuC613M212Ym5BXWG3qV8" },
   { initial: "I", title: "PG Diploma in ML & AI", org: "IIIT Bangalore", year: "2022", cls: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20", category: "specialized" },
+];
+
+export interface ClaudeSkill {
+  name: string;
+  kind: "Skill" | "Plugin" | "MCP server";
+  summary: string;
+  highlights: string[];
+  tags: string[];
+  github: string;
+}
+
+/** Claude skills, plugins and MCP tools published on GitHub. Shown in their own collapsible section. */
+export const claudeSkills: ClaudeSkill[] = [
+  {
+    name: "work-graph",
+    kind: "Skill",
+    summary:
+      "A token-cheap Markdown knowledge graph of everything done with Claude (chats, Projects, Cowork, Claude Code) plus git history, so Claude can answer \"what did I do\" and \"how did I fix X\".",
+    highlights: [
+      "Project hubs, a day-by-day timeline and an error-to-fix log",
+      "One-time backfill, then a nightly update",
+      "Every summary links back to the original source",
+    ],
+    tags: ["Knowledge Graph", "Markdown", "Memory", "Python"],
+    github: "https://github.com/chiranjeevbitm/work-graph-skill",
+  },
+  {
+    name: "interior-walkthrough",
+    kind: "Skill",
+    summary:
+      "Turns a phone walkthrough video of an unfinished home into a full interior-design pack that keeps the real walls, windows, doors and plumbing where they are.",
+    highlights: [
+      "Best stills of every room and a spec sheet with real dimensions",
+      "Strict copy-paste prompts for ChatGPT or Gemini",
+      "Captioned walkthrough video with the original voice-over",
+    ],
+    tags: ["Video", "ffmpeg", "Image Generation", "Pipeline"],
+    github: "https://github.com/chiranjeevbitm/interior-walkthrough-skill",
+  },
+  {
+    name: "reel-studio",
+    kind: "Plugin",
+    summary:
+      "A Claude Code plugin with /reel, /story-reel and /queue-reels: research a topic, script it, draw SVG scenes and render a finished 9:16 Instagram reel.",
+    highlights: [
+      "Installable from the repo as a plugin marketplace",
+      "Hindi or English narration with a free or cloned voice",
+      "Renders 1080x1920 video with HyperFrames",
+    ],
+    tags: ["Claude Code", "Slash Commands", "HyperFrames", "TTS"],
+    github: "https://github.com/chiranjeevbitm/reel-studio",
+  },
+  {
+    name: "n8n-mcp-bridge",
+    kind: "MCP server",
+    summary:
+      "Two small MCP servers that let Claude, Cline or any MCP client trigger n8n workflows and a few handy APIs as tools.",
+    highlights: [
+      "Any n8n webhook becomes a tool call",
+      "Telegram, Azure OpenAI, Gemini and ImgBB tools included",
+      "Every webhook path is set by environment variable",
+    ],
+    tags: ["MCP", "n8n", "Node.js", "Automation"],
+    github: "https://github.com/chiranjeevbitm/n8n-mcp-bridge",
+  },
 ];

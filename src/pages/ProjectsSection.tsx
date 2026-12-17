@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ExternalLink, Code2, Star, FolderOpen, Mail, Play } from "lucide-react";
-import { projects, type Project } from "../data/projects";
+import { ExternalLink, Code2, Star, FolderOpen, Mail, Play, Puzzle } from "lucide-react";
+import { projects, claudeSkills, type Project } from "../data/projects";
 import { GITHUB_PROFILE, GITHUB_USER, langColor, updatedLabel, useGitHubRepos } from "../lib/github";
 import { Collapsible, ToggleButton } from "../components/Collapsible";
 import { useMode } from "../context/ModeContext";
@@ -138,6 +138,7 @@ export default function ProjectsSection() {
   const [filter, setFilter] = useState("All Systems");
   const [showAll, setShowAll] = useState(false);
   const [reposOpen, setReposOpen] = useState(false);
+  const [skillsOpen, setSkillsOpen] = useState(false);
   const { repos, status: repoStatus } = useGitHubRepos(reposOpen);
   const categories = ["All Systems", "GenAI", "RAG", "Machine Learning", "Data Engineering", "Interactive Web"];
 
@@ -197,6 +198,54 @@ export default function ProjectsSection() {
             </button>
           </div>
         )}
+
+        <section data-scene="github" className="mb-16">
+          <div className="flex items-center justify-between gap-3 mb-stack-md">
+            <div className="flex items-center gap-3">
+              <Puzzle className="w-7 h-7 text-primary dark:text-[#d0bcff]" />
+              <h2 className="font-headline-lg text-headline-lg text-[var(--on-surface)]">Claude Skills &amp; Plugins</h2>
+              <span className="font-code-sm text-code-sm text-[var(--on-surface-variant)]">{claudeSkills.length}</span>
+            </div>
+            <ToggleButton open={skillsOpen} onClick={() => setSkillsOpen((o) => !o)} closedLabel="Show" openLabel="Hide" />
+          </div>
+          <p className="text-[var(--on-surface-variant)] font-body-md text-body-md max-w-2xl mb-stack-md">
+            Open-source skills, a Claude Code plugin and an MCP server I built and use every day.
+          </p>
+          <Collapsible open={skillsOpen}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-stack-md pb-2">
+              {claudeSkills.map((skill) => (
+                <div
+                  key={skill.name}
+                  className="flex flex-col bg-white/5 border border-primary/10 p-stack-md rounded-xl dark:border-[#d0bcff]/10"
+                >
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <span className="font-code-sm text-code-sm text-primary dark:text-[#d0bcff] font-bold break-all">{skill.name}</span>
+                    <span className="shrink-0 text-[11px] font-code-sm px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-[#d0bcff] dark:bg-[#d0bcff]/10 dark:border-[#d0bcff]/20">
+                      {skill.kind}
+                    </span>
+                  </div>
+                  <p className="text-[var(--on-surface-variant)] text-sm leading-relaxed mb-3">{skill.summary}</p>
+                  <ul className="list-disc pl-5 space-y-1 text-sm text-[var(--on-surface-variant)] mb-3">
+                    {skill.highlights.map((h) => (
+                      <li key={h}>{h}</li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {skill.tags.map((tag) => (
+                      <span key={tag} className="font-code-sm text-[11px] px-2 py-0.5 bg-white/5 rounded-lg border border-primary/10 text-[var(--on-surface)] dark:border-[#d0bcff]/10">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  <a href={skill.github} target="_blank" rel="noopener noreferrer"
+                    className="mt-auto inline-flex items-center gap-2 text-primary dark:text-[#d0bcff] font-label-caps text-label-caps hover:brightness-110">
+                    <Code2 className="w-4 h-4" /> GitHub
+                  </a>
+                </div>
+              ))}
+            </div>
+          </Collapsible>
+        </section>
 
         <section data-scene="github" className="mb-16">
           <div className="flex items-center justify-between mb-stack-md">
