@@ -627,10 +627,29 @@ export interface ClaudeSkill {
   highlights: string[];
   tags: string[];
   github: string;
+  /** Optional sample output (for example a video), shown as a "Watch sample" link. */
+  demo?: string;
+  /** Optional still from the sample, shown as a thumbnail that opens the demo. */
+  poster?: string;
 }
 
 /** Claude skills, plugins and MCP tools published on GitHub. Shown in their own collapsible section. */
 export const claudeSkills: ClaudeSkill[] = [
+  {
+    name: "product-demo-video",
+    kind: "Skill",
+    summary:
+      "Turns an app's screenshots into a motion-designed sales demo video in Remotion: camera moves and deep zooms into real UI, highlights, a moving cursor and original music on the beat.",
+    highlights: [
+      "Landscape long and short cuts plus a new 9:16 cut for Reels and Shorts",
+      "Original beat-synced music made from code, so no copyright claims",
+      "Personal data blurred and zooms kept sharp; sample is the ITM HMS demo",
+    ],
+    tags: ["Remotion", "Video", "Motion Design", "Claude Code Plugin"],
+    github: "https://github.com/chiranjeevbitm/product-demo-video-skill",
+    demo: "https://github.com/chiranjeevbitm/product-demo-video-skill/blob/main/assets/sample-vertical-90s-720p.mp4",
+    poster: "/skills/product-demo-video.jpg",
+  },
   {
     name: "work-graph",
     kind: "Skill",
