@@ -1,4 +1,4 @@
-const LAST_UPDATED = "December 17, 2026";
+const LAST_UPDATED = "December 20, 2026";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
