@@ -212,7 +212,7 @@ export default function ProjectsSection() {
             <ToggleButton open={skillsOpen} onClick={() => setSkillsOpen((o) => !o)} closedLabel="Show" openLabel="Hide" />
           </div>
           <p className="text-[var(--on-surface-variant)] font-body-md text-body-md max-w-2xl mb-stack-md">
-            Open-source skills, a Claude Code plugin and an MCP server I built and use every day.
+            Open-source skills, Claude Code plugins and an MCP server I built and use every day.
           </p>
           <Collapsible open={skillsOpen}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-stack-md pb-2">
@@ -227,7 +227,19 @@ export default function ProjectsSection() {
                       {skill.kind}
                     </span>
                   </div>
-                  <p className="text-[var(--on-surface-variant)] text-sm leading-relaxed mb-3">{skill.summary}</p>
+                  <div className="flex gap-4 mb-3">
+                    {skill.poster && (
+                      <a href={skill.demo ?? skill.github} target="_blank" rel="noopener noreferrer"
+                        aria-label={`Watch the ${skill.name} sample`}
+                        className="relative shrink-0 w-20 aspect-[9/16] rounded-lg overflow-hidden border border-primary/20 dark:border-[#d0bcff]/20 group">
+                        <img src={skill.poster} alt={`Frame from the ${skill.name} sample video`} loading="lazy" className="w-full h-full object-cover" />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/25 group-hover:bg-black/10 transition-colors">
+                          <Play className="w-6 h-6 text-white" />
+                        </span>
+                      </a>
+                    )}
+                    <p className="text-[var(--on-surface-variant)] text-sm leading-relaxed">{skill.summary}</p>
+                  </div>
                   <ul className="list-disc pl-5 space-y-1 text-sm text-[var(--on-surface-variant)] mb-3">
                     {skill.highlights.map((h) => (
                       <li key={h}>{h}</li>
@@ -240,10 +252,18 @@ export default function ProjectsSection() {
                       </span>
                     ))}
                   </div>
-                  <a href={skill.github} target="_blank" rel="noopener noreferrer"
-                    className="mt-auto inline-flex items-center gap-2 text-primary dark:text-[#d0bcff] font-label-caps text-label-caps hover:brightness-110">
-                    <Code2 className="w-4 h-4" /> GitHub
-                  </a>
+                  <div className="mt-auto flex flex-wrap items-center gap-5">
+                    <a href={skill.github} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-primary dark:text-[#d0bcff] font-label-caps text-label-caps hover:brightness-110">
+                      <Code2 className="w-4 h-4" /> GitHub
+                    </a>
+                    {skill.demo && (
+                      <a href={skill.demo} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-primary dark:text-[#d0bcff] font-label-caps text-label-caps hover:brightness-110">
+                        <Play className="w-4 h-4" /> Watch sample
+                      </a>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
