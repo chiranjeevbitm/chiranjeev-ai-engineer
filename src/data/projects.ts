@@ -513,6 +513,15 @@ export const projects: Project[] = [
 // Snapshot taken 23 Dec 2026.
 export const githubRepos: GitHubRepo[] = [
   {
+    name: "chiranjeevbitm.github.io",
+    description: "My Projects and Blogs",
+    language: "HTML",
+    url: "https://github.com/chiranjeevbitm/chiranjeevbitm.github.io",
+    stars: 1,
+    pushedAt: "2026-12-23T16:06:54Z",
+    page: "https://chiranjeevbitm.github.io/",
+  },
+  {
     name: "chc-nanpur",
     description: "",
     language: "",
@@ -520,15 +529,6 @@ export const githubRepos: GitHubRepo[] = [
     stars: 0,
     pushedAt: "2026-12-23T12:51:58Z",
     page: "https://chiranjeevbitm.github.io/chc-nanpur/",
-  },
-  {
-    name: "chiranjeevbitm.github.io",
-    description: "My Projects and Blogs",
-    language: "HTML",
-    url: "https://github.com/chiranjeevbitm/chiranjeevbitm.github.io",
-    stars: 1,
-    pushedAt: "2026-12-22T13:54:08Z",
-    page: "https://chiranjeevbitm.github.io/",
   },
   {
     name: "chiranjeev-ai-engineer",

@@ -148,3 +148,82 @@ export function useGitHubRepos(enabled: boolean): { repos: GitHubRepo[]; status:
 
   return state;
 }
+
+// ---------- Folders of the main Pages site ----------
+
+const SITE = `${GITHUB_USER}.github.io`;
+const SITE_API = `https://api.github.com/repos/${GITHUB_USER}/${SITE}`;
+const SITE_CACHE_KEY = "gh-pages-v1";
+/** Folders that hold files for the pages, not a page. */
+const NOT_PAGES = new Set(["assets"]);
+
+/** A folder of the main Pages site; "" is its front page. */
+export interface SitePage {
+  folder: string;
+  updated: string;
+  title?: string;
+  description?: string;
+}
+
+async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
+  const res = await fetch(url, { signal, headers: { Accept: "application/vnd.github+json" } });
+  if (!res.ok) throw new Error(`GitHub ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
+/** Title and description of a page nobody has written up yet, or null when nothing is served there. */
+async function readPage(folder: string, signal: AbortSignal) {
+  const res = await fetch(`https://${SITE}/${folder}/`, { signal });
+  if (!res.ok) return null;
+  const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+  const description = doc.querySelector('meta[name="description"]')?.getAttribute("content") ?? undefined;
+  return { title: doc.title.trim() || undefined, description };
+}
+
+async function loadSitePages(known: string[], signal: AbortSignal): Promise<SitePage[]> {
+  const files = await getJson<{ name: string; type: string }[]>(`${SITE_API}/contents`, signal);
+  const folders = files.filter((f) => f.type === "dir" && !f.name.startsWith(".") && !NOT_PAGES.has(f.name)).map((f) => f.name);
+  if (files.some((f) => f.name === "index.html")) folders.push("");
+  const pages = await Promise.all(
+    folders.map(async (folder): Promise<SitePage | null> => {
+      const about = known.includes(folder) ? {} : await readPage(folder, signal);
+      if (!about) return null;
+      const path = encodeURIComponent(folder || "index.html");
+      const [last] = await getJson<{ commit: { committer: { date: string } } }[]>(`${SITE_API}/commits?path=${path}&per_page=1`, signal);
+      return last ? { folder, updated: last.commit.committer.date, ...about } : null;
+    }),
+  );
+  return pages.filter((p) => p !== null);
+}
+
+/** The pages on the main site right now, or null while loading and when GitHub can't be reached. */
+export function useSitePages(known: string[]): SitePage[] | null {
+  const [cached] = useState<{ at: number; pages: SitePage[] } | null>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(SITE_CACHE_KEY) ?? "null");
+    } catch {
+      return null;
+    }
+  });
+  const [pages, setPages] = useState(cached?.pages ?? null);
+
+  useEffect(() => {
+    if (cached && Date.now() - cached.at < CACHE_MS) return;
+    const ctrl = new AbortController();
+    loadSitePages(known, ctrl.signal)
+      .then((list) => {
+        setPages(list);
+        try {
+          localStorage.setItem(SITE_CACHE_KEY, JSON.stringify({ at: Date.now(), pages: list }));
+        } catch {
+          // Private mode or storage full: the list still shows, it just isn't cached.
+        }
+      })
+      .catch(() => {
+        // The last known list, or the written one, stays.
+      });
+    return () => ctrl.abort();
+  }, [cached, known]);
+
+  return pages;
+}

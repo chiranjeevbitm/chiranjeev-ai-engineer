@@ -1,5 +1,5 @@
-import { appItems, newPages, pageItems, repoItem } from "../../data/work";
-import { GITHUB_PROFILE, GITHUB_USER, updatedLabel, useGitHubRepos } from "../../lib/github";
+import { appItems, livePages, PAGE_FOLDERS, repoItem } from "../../data/work";
+import { GITHUB_PROFILE, GITHUB_USER, updatedLabel, useGitHubRepos, useSitePages } from "../../lib/github";
 import WorkList from "./WorkList";
 
 function RowsLoading() {
@@ -16,7 +16,7 @@ function RowsLoading() {
 /** Live pages, live apps and the latest public repositories. */
 export default function LiveLists({ heading: H = "h3" }: { heading?: "h3" | "h4" }) {
   const { repos, status } = useGitHubRepos(true);
-  const pages = [...pageItems, ...newPages(repos)];
+  const pages = livePages(repos, useSitePages(PAGE_FOLDERS), updatedLabel);
   const recent = repos.slice(0, 10).map((r) => repoItem(r, updatedLabel(r.pushedAt)));
 
   return (

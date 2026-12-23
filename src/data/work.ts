@@ -4,6 +4,7 @@
 //
 // To add a project, add it to data/projects.ts; it appears with its tagline.
 // Add an entry to NOTES below for a tighter one-liner and "how it works" steps.
+import type { SitePage } from "../lib/github";
 import { claudeSkills, projects, HEALTHCARE_PROJECT_IDS, type ClaudeSkill, type GitHubRepo, type Project } from "./projects";
 
 export type LinkKind = "live" | "code" | "article" | "video";
@@ -351,10 +352,17 @@ export const skillItems: WorkItem[] = claudeSkills.map(skillItem);
 
 // ---------- Live pages ----------
 
-/** GitHub Pages sites that are up right now. */
-export const pageItems: WorkItem[] = [
+/** A page is either a folder of the main Pages site ("" is its front page) or a repository of its own. */
+type PageSource = { folder: string } | { repo: string };
+/** `updated` orders the list until GitHub answers with the real date. */
+type PageItem = WorkItem & { source: PageSource; updated: string };
+
+/** GitHub Pages sites. Shown through `livePages`, latest first. */
+export const pageItems: PageItem[] = [
   {
     id: "page-night-shift",
+    source: { folder: "" },
+    updated: "2026-11-14T05:20:24Z",
     title: "Night Shift",
     line: "A 3D walkthrough for building your own always-on AI agent",
     status: "GitHub Pages",
@@ -375,28 +383,9 @@ export const pageItems: WorkItem[] = [
     ],
   },
   {
-    id: "page-slm-research",
-    title: "SLM Research",
-    line: "NVIDIA's small language model paper, claim by claim",
-    status: "GitHub Pages",
-    live: true,
-    category: "GitHub Pages",
-    description:
-      "An interactive reading of NVIDIA's paper \"Small Language Models are the Future of Agentic AI\". Claims taken from the paper link back to the passage they came from, and a second part applies the ideas to RFP automation on Azure.",
-    how: [
-      "The page follows the paper's argument from start to finish.",
-      "Pointing at a claim shows the paragraph it comes from.",
-      "Opening it shows the PDF at that exact spot.",
-    ],
-    facts: [{ metric: "Paper", value: "arXiv 2506.02153" }],
-    tags: ["Small Language Models", "Agentic AI", "Three.js", "Research"],
-    links: [
-      { kind: "live", label: "Open page", href: `${PAGES}/slm-research/` },
-      { kind: "code", label: "Code on GitHub", href: `${REPO}/chiranjeevbitm.github.io` },
-    ],
-  },
-  {
     id: "page-arogya-rx",
+    source: { folder: "arogya-rx" },
+    updated: "2026-12-23T16:06:54Z",
     title: "Arogya Rx",
     line: "Website and clickable demo of the prescription app",
     status: "GitHub Pages",
@@ -421,6 +410,8 @@ export const pageItems: WorkItem[] = [
   },
   {
     id: "page-itm-blueprint",
+    source: { folder: "it-memorial-hospital" },
+    updated: "2026-11-24T09:18:01Z",
     title: "Digital Hospital Blueprint",
     line: "A 90-day plan to take I.T. Memorial Hospital digital",
     status: "GitHub Pages",
@@ -438,6 +429,8 @@ export const pageItems: WorkItem[] = [
   },
   {
     id: "page-haaziri",
+    source: { repo: "chc-nanpur" },
+    updated: "2026-12-23T12:51:58Z",
     title: "Nanpur Haaziri",
     line: "Staff attendance by selfie and location for a health centre",
     status: "GitHub Pages",
@@ -463,6 +456,8 @@ export const pageItems: WorkItem[] = [
   },
   {
     id: "page-itm-hms",
+    source: { repo: "itm-hms-demo" },
+    updated: "2026-11-30T15:47:11Z",
     title: "ITM Hospital HMS demo",
     line: "Click through the hospital system on made-up patients",
     status: "Password needed",
@@ -490,7 +485,7 @@ export const appItems: WorkItem[] = projects
 
 const REPO_NOTES: Record<string, Partial<Pick<WorkItem, "title" | "line" | "description" | "how">>> = {
   "chiranjeev-ai-engineer": { title: "This portfolio", line: "React and Three.js, with minimal, 3D and normal views" },
-  "chiranjeevbitm.github.io": { title: "My GitHub Pages", line: "The code behind Night Shift, SLM Research and Arogya Rx" },
+  "chiranjeevbitm.github.io": { title: "My GitHub Pages", line: "The code behind Night Shift, Arogya Rx and other pages" },
   "chc-nanpur": { title: "Nanpur Haaziri", line: "Staff attendance by selfie and location, as a demo" },
   "itm-hms-demo": { title: "ITM Hospital HMS demo", line: "Hospital system demo on synthetic patients" },
   "agentic-job-search": {
@@ -518,7 +513,7 @@ const sameRepo = (href: string, repo: GitHubRepo) => href.replace(/\/$/, "").toL
 
 /** A repository as a row. Borrows the full write-up when the project has one here. */
 export function repoItem(repo: GitHubRepo, updated: string): WorkItem {
-  const known = [...skillItems, ...projects.map(projectItem), ...pageItems.filter((p) => p.id !== "page-night-shift" && p.id !== "page-slm-research")].find((w) =>
+  const known = [...skillItems, ...projects.map(projectItem), ...pageItems.filter((p) => p.id !== "page-night-shift")].find((w) =>
     w.links.some((l) => l.kind === "code" && sameRepo(l.href, repo)),
   );
   const note = REPO_NOTES[repo.name];
@@ -547,10 +542,50 @@ export function repoItem(repo: GitHubRepo, updated: string): WorkItem {
   };
 }
 
-/** Pages sites GitHub reports that aren't written up above yet, so a new one shows up by itself. */
-export function newPages(repos: GitHubRepo[]): WorkItem[] {
-  const listed = [...pageItems, ...appItems].flatMap((p) => p.links.map((l) => l.href.replace(/\/$/, "").toLowerCase()));
-  return repos
-    .filter((r) => r.page && !listed.includes(r.page.replace(/\/$/, "").toLowerCase()) && r.name !== "chiranjeev-ai-engineer")
-    .map((r) => ({ ...repoItem(r, "GitHub Pages"), id: `page-${r.name}`, live: true, category: "GitHub Pages" }));
+/** The folders of the main Pages site that are written up above. */
+export const PAGE_FOLDERS = pageItems.flatMap((p) => ("folder" in p.source ? [p.source.folder] : []));
+
+const bare = (href: string) => href.replace(/\/$/, "").toLowerCase();
+
+/**
+ * Every GitHub Pages site, the latest update first. With what GitHub reports,
+ * new sites and folders join by themselves and retired folders drop out. Until
+ * then (`site` null, `repos` empty) the list above stands as written.
+ */
+export function livePages(repos: GitHubRepo[], site: SitePage[] | null, label: (date: string) => string): WorkItem[] {
+  const dated: { item: WorkItem; at: string }[] = [];
+  for (const { source, updated, ...item } of pageItems) {
+    const found =
+      "folder" in source
+        ? site?.find((s) => s.folder === source.folder)?.updated
+        : repos.find((r) => r.name === source.repo)?.pushedAt;
+    if ("folder" in source && site && !found) continue;
+    dated.push({ item, at: found ?? updated });
+  }
+  for (const s of site ?? []) {
+    if (PAGE_FOLDERS.includes(s.folder)) continue;
+    dated.push({
+      at: s.updated,
+      item: {
+        id: `page-${s.folder}`,
+        title: s.title || s.folder,
+        line: s.description || "New page",
+        live: true,
+        category: "GitHub Pages",
+        description: s.description || "This page is new and has no description yet.",
+        how: [],
+        facts: [],
+        tags: [],
+        links: [{ kind: "live", label: "Open page", href: `${PAGES}/${s.folder}/` }],
+      },
+    });
+  }
+  const listed = [...pageItems, ...appItems].flatMap((p) => p.links.map((l) => bare(l.href)));
+  for (const r of repos) {
+    if (!r.page || listed.includes(bare(r.page)) || r.name === "chiranjeev-ai-engineer") continue;
+    dated.push({ at: r.pushedAt, item: { ...repoItem(r, ""), id: `page-${r.name}`, live: true, category: "GitHub Pages" } });
+  }
+  return dated
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .map(({ item, at }) => ({ ...item, status: item.note ? item.status : label(at) }));
 }
