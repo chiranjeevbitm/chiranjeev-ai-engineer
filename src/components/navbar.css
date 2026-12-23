@@ -102,3 +102,10 @@ html.dark .nav-resume { color: #10141b; }
   .nav-resume { display: inline-flex; }
   .nav-menu-button, .nav-menu { display: none; }
 }
+
+@media (max-width: 350px) {
+  .site-nav-row { gap: 0.4rem; padding: 0 0.5rem; }
+  .nav-tools { gap: 0.15rem; }
+  .nav-live-icon { font-size: 0.75rem; padding: 0 0.2rem; }
+  .mode-toggle button { padding: 0 0.42rem; font-size: 0.75rem; }
+}

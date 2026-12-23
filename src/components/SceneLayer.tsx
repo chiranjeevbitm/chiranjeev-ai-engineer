@@ -4,7 +4,7 @@ import { bindInput, onStageChange, stage, type SceneId } from "../three/input";
 // three.js and react-three-fiber are only downloaded when 3D mode is switched on.
 const Scene3D = lazy(() => import("../three/Scene3D"));
 
-// What the stage is showing, in words. The hero needs no caption.
+// What the stage is showing, in words. The hero and the contact card say it themselves.
 const CAPTIONS: Record<SceneId, string> = {
   hero: "",
   agents: "Multi-agent systems · RAG · MCP",
@@ -20,7 +20,7 @@ const CAPTIONS: Record<SceneId, string> = {
   presence: "Writing and reach",
   projects: "Projects shipped",
   github: "Open source",
-  contact: "Let's build something",
+  contact: "",
 };
 
 export default function SceneLayer() {

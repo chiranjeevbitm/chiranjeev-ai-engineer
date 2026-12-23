@@ -21,7 +21,6 @@ const MUG_H = 9.2;
 const MUG_R = 4.1;
 
 const FADE = 0.85; // seconds from one gesture into the next
-const REACH = 0.8; // seconds for a hand to travel between two places
 
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
@@ -57,6 +56,7 @@ interface Finger {
   bone: THREE.Bone;
   rest: THREE.Quaternion;
   finger: number;
+  curl: number;
   joint: number;
 }
 
@@ -69,6 +69,7 @@ class Arm {
   private pole: THREE.Vector3;
   private at: Hand = "keys";
   private along = 1;
+  private travel = 0.8; // seconds to reach the next place
   private since = 0; // with the present job
   private held = 1; // 1 = solved, 0 = left to the recording
   private p = new THREE.Vector3();
@@ -97,7 +98,7 @@ class Arm {
     for (let i = 0; i <= 4; i++) {
       ["", "1", "2"].forEach((j, joint) => {
         const b = bone(`Finger${i}${j}`);
-        if (b) this.fingers.push({ bone: b, rest: b.quaternion.clone(), finger: i, joint });
+        if (b) this.fingers.push({ bone: b, rest: b.quaternion.clone(), finger: i, joint, curl: 0.2 });
       });
     }
   }
@@ -107,18 +108,18 @@ class Arm {
     const { sign } = this;
     if (job === "pad") {
       const swipe = Math.sin(t * 2.3) * clamp(Math.sin(t * 0.8) * 3, 0, 1);
-      p.set(sign * 3.2, 81, 28.6 + swipe * 1.5);
+      p.set(sign * 3.2, 82, 28.6 + swipe * 1.5);
       facing(q, v4.set(-sign * 0.12, -0.16, 1), Y);
     } else if (job === "mug") {
       mug.grip(p, q);
     } else if (job === "hi") {
       // Hand up beside the head, palm to the visitor, rocking from the elbow.
-      const rock = Math.sin(this.since * 8.6) * span(this.since, 0.45, 0.9);
+      const rock = Math.sin(this.since * 8.6) * (span(this.since, 0.5, 1) - span(this.since, 2.9, 3.6));
       p.set(sign * (33 - rock * 4.5), 118, 17);
       facing(q, v4.set(sign * (0.1 - rock * 0.3), 1, 0.12), v5.set(sign * 0.5, 0.1, -1));
     } else {
       const drift = Math.sin(t * 1.3 + (sign < 0 ? 1.7 : 0)) * 0.9 * energy;
-      p.set(sign * 10.5 + drift, 81.4 + Math.sin(t * 5.1 + (sign < 0 ? 2.1 : 0)) * 0.35 * energy, 36);
+      p.set(sign * 10.5 + drift, 82.4 + Math.sin(t * 5.1 + (sign < 0 ? 2.1 : 0)) * 0.35 * energy, 36);
       facing(q, v4.set(-sign * 0.2, -0.12, 1), Y);
     }
   }
@@ -131,10 +132,12 @@ class Arm {
       // Coming back from a recording there is nothing to travel from.
       this.along = this.held < 0.05 ? 1 : 0;
       this.since = 0;
+      this.goal(job, t, energy, mug, this.p, this.q);
+      this.travel = clamp(0.55 + this.p.distanceTo(this.p0) / 75, 0.75, 1.3); // farther takes longer
       this.at = job;
     }
     if (this.held === 0) return;
-    this.along = Math.min(1, this.along + dt / REACH);
+    this.along = Math.min(1, this.along + dt / this.travel);
     this.since += dt;
     this.goal(this.at, t, energy, mug, this.p, this.q);
     const w = ease(this.held);
@@ -183,7 +186,7 @@ class Arm {
     const pad = this.at === "pad";
     for (const f of this.fingers) {
       const thumb = f.finger === 0;
-      let base = [0.2, 0.42, 0.24][f.joint];
+      let base = [0.14, 0.36, 0.22][f.joint];
       if (this.at === "hi") base = [0.02, 0.1, 0.08][f.joint];
       if (pad) base = f.finger <= 2 ? [0.14, 0.28, 0.18][f.joint] : [0.3, 0.55, 0.35][f.joint];
       if (f.joint === 0) this.curl[f.finger] = damp(this.curl[f.finger], grip, 10, dt);
@@ -193,7 +196,8 @@ class Arm {
       const tap = thumb || this.at !== "keys" ? 0 : Math.max(0, beat) ** 3 * energy;
       let curl = thumb ? 0.12 : base + tap * [0.3, -0.12, 0][f.joint];
       curl += ((thumb ? [0.05, 0.3, 0.4] : [0.42, 0.72, 0.42])[f.joint] - curl) * g;
-      q2.copy(f.rest).multiply(q1.setFromAxisAngle(Z, curl));
+      f.curl = damp(f.curl, curl, 30, dt); // no finger stops dead
+      q2.copy(f.rest).multiply(q1.setFromAxisAngle(Z, f.curl));
       // The thumb swings round to face the fingers.
       if (thumb && f.joint === 0) q2.multiply(q1.setFromAxisAngle(Y, this.sign * 0.55 * g));
       f.bone.quaternion.slerp(q2, w);

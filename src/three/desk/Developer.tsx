@@ -22,7 +22,6 @@ export default function Developer({ still = REDUCED, link, greet }: Props) {
 
   useEffect(() => {
     rig.start();
-    if (import.meta.env.DEV) (window as unknown as { rigs: DeveloperRig[] }).rigs = [...((window as unknown as { rigs?: DeveloperRig[] }).rigs ?? []), rig];
     return () => rig.stop();
   }, [rig]);
 
