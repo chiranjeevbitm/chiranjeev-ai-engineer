@@ -143,7 +143,7 @@ export default function CodeBlock() {
 
       {/* Code content */}
       <div className="p-4 font-code-sm text-sm leading-relaxed overflow-x-auto select-none bg-[var(--bg-surface)] min-h-[200px]">
-        <pre className="whitespace-pre-wrap break-words font-code-sm text-sm leading-relaxed m-0">
+        <pre className="relative whitespace-pre-wrap break-words font-code-sm text-sm leading-relaxed m-0">
           <code>
             {completed ? (
               // Full rendered code with proper syntax highlighting
@@ -168,19 +168,20 @@ export default function CodeBlock() {
               <motion.span
                 animate={{ opacity: [1, 0] }}
                 transition={{ duration: 0.5, repeat: Infinity, repeatType: "reverse" }}
-                className="inline-block w-[2px] h-4 bg-[var(--accent)] ml-0.5 align-middle"
+                className="absolute mt-[3px] w-[2px] h-4 bg-[var(--accent)]"
               />
             )}
-            {completed && (
-              <motion.button
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                onClick={handleReplay}
-                className="ml-2 text-xs px-2 py-0.5 rounded bg-[var(--bg)] text-[var(--text-muted)] border border-[var(--border)] hover:text-[var(--accent)] transition-colors align-middle"
-              >
-                ↻ replay
-              </motion.button>
-            )}
+            {/* What is still to be typed already takes up its space, so nothing below moves. */}
+            {!completed && <span aria-hidden className="invisible">{codeSnippet.slice(displayed)}</span>}
+            <motion.button
+              initial={{ opacity: 0 }}
+              animate={{ opacity: completed ? 1 : 0 }}
+              disabled={!completed}
+              onClick={handleReplay}
+              className="ml-2 text-xs px-2 py-0.5 rounded bg-[var(--bg)] text-[var(--text-muted)] border border-[var(--border)] hover:text-[var(--accent)] transition-colors align-middle"
+            >
+              ↻ replay
+            </motion.button>
           </code>
         </pre>
       </div>
