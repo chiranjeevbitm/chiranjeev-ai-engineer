@@ -255,7 +255,7 @@ export default function Home() {
                 { value: "Deloitte", label: "Current Consultant" },
                 { value: "Distinction", label: "Master's Degree" },
                 { value: "1500", label: "Practitioners Trained" },
-                { value: "$5M+", label: "Forecast Opportunity" },
+                { value: "10+", label: "POCs and Pipelines Built" },
               ].map((stat) => (
                 <div key={stat.label} className="text-center p-6 glass-card-light rounded-xl">
                   <div className="font-headline-lg text-headline-lg text-on-surface mb-1">

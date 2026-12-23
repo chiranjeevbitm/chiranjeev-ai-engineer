@@ -21,7 +21,7 @@ export const timeline: Role[] = [
     textColor: "text-primary",
     logo: "D",
     featured:
-      "Client GenAI RFP project contributing to ~$1M initial scope. Delivered production-ready Agentic AI solutions reducing proposal turnaround from 4 weeks to 2 weeks. $5M+ pipeline opportunity forecast across GBUs. Core strength: productionalizing GenAI end to end, from model and prompt versioning to monitoring, guardrails, evaluation, incident escalation and hand-off to the business.",
+      "Client GenAI RFP project: delivered production-ready Agentic AI solutions reducing proposal turnaround from 4 weeks to 2 weeks. Core strength: productionalizing GenAI end to end, from model and prompt versioning to monitoring, guardrails, evaluation, incident escalation and hand-off to the business.",
     highlights: [],
     groups: [
       {
