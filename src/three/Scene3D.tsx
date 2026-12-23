@@ -2,10 +2,11 @@
 // content in focus picks a diorama (see input.ts), and scrolling turns it,
 // builds it up and swaps it for the next one. Nothing here re-renders React
 // while the page moves; every frame reads plain mutable values.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Canvas, addEffect, useFrame, useThree } from "@react-three/fiber";
+import { Suspense, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Canvas, addEffect, useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { input, stage } from "./input";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { input, stage, type SceneId } from "./input";
 import {
   ColorsContext,
   MOTION,
@@ -23,7 +24,10 @@ import {
   useMats,
   type SceneColors,
 } from "./kit";
+import { FirstPaint, Pace } from "./pace";
+import { asShown, prepare } from "./prepare";
 import { Slot } from "./parts";
+import { MODEL, withMeshopt } from "./desk/developerRig";
 import { Agents, Certs, Education, Impact } from "./DioramasHome";
 import { AtTheDesk, CloudOps, Office, Process, Retail } from "./DioramasWork";
 import { Awards, Github, Presence, Projects, Skills } from "./DioramasMore";
@@ -108,85 +112,90 @@ function CameraRig() {
 }
 
 const DPR_STEPS = [0.85, 1, 1.25, MAX_DPR];
+const rushing = () => Math.abs(smooth.vel) > 0.02;
+
+/** Every diorama, in page order. */
+const DIORAMAS: { id: SceneId[]; el: ReactNode }[] = [
+  { id: ["hero", "contact"], el: <AtTheDesk /> },
+  { id: ["agents"], el: <Agents /> },
+  { id: ["impact"], el: <Impact /> },
+  { id: ["office"], el: <Office /> },
+  { id: ["retail"], el: <Retail /> },
+  { id: ["process"], el: <Process /> },
+  { id: ["cloud"], el: <CloudOps /> },
+  { id: ["education"], el: <Education /> },
+  { id: ["skills"], el: <Skills /> },
+  { id: ["certs"], el: <Certs /> },
+  { id: ["awards"], el: <Awards /> },
+  { id: ["presence"], el: <Presence /> },
+  { id: ["projects"], el: <Projects /> },
+  { id: ["github"], el: <Github /> },
+];
+const current = () => Math.max(0, DIORAMAS.findIndex((d) => d.id.includes(stage.active)));
+const slotName = (i: number) => `slot-${i}`;
 
 /**
- * Trades resolution for frame rate. The frame rate is averaged over one-second
- * windows; two slow windows in a row drop the pixel ratio a step, and a long
- * smooth stretch raises it again. After a few reversals it stays put, so a
- * device on the edge never flickers between two resolutions.
+ * Sets up the dioramas one after another while the page is already in use, the
+ * one the reader is at first. Each is compiled in the background, then drawn
+ * once into a single pixel so its buffers are on the graphics card before it is
+ * ever scrolled to. The frame that follows covers that pixel.
  */
-function AdaptiveQuality() {
-  const setDpr = useThree((s) => s.setDpr);
-  const q = useRef({ level: DPR_STEPS.length - 1, frames: 0, time: 0, slow: 0, fast: 0, flips: 0, warm: 2 });
+function StageHand({ up, add }: { up: number[]; add: (i: number) => void }) {
+  const get = useThree((s) => s.get);
+  const draw = useRef<THREE.Object3D | null>(null);
+  const timer = useRef(0);
 
-  useFrame((_, rawDt) => {
-    const s = q.current;
-    if (rawDt > 0.25) return; // a tab switch or a long task, not the renderer
-    s.frames++;
-    s.time += rawDt;
-    if (s.time < 1) return;
-    const fps = s.frames / s.time;
-    s.frames = 0;
-    s.time = 0;
-    if (s.warm > 0) {
-      s.warm--; // the first seconds include shader compilation
-      return;
-    }
-    s.slow = fps < 48 ? s.slow + 1 : 0;
-    s.fast = fps > 57 ? s.fast + 1 : 0;
-    let next = s.level;
-    if (s.slow >= 2 && s.level > 0) next = s.level - 1;
-    else if (s.fast >= 6 && s.level < DPR_STEPS.length - 1 && s.flips < 3) next = s.level + 1;
-    if (next === s.level) return;
-    if (next > s.level) s.flips++;
-    s.level = next;
-    s.slow = 0;
-    s.fast = 0;
-    setDpr(Math.min(window.devicePixelRatio || 1, DPR_STEPS[next]));
-  });
-  return null;
-}
+  const next = useCallback(() => {
+    const left = DIORAMAS.map((_, i) => i).filter((i) => !up.includes(i));
+    if (!left.length) return;
+    const now = current();
+    timer.current = window.setTimeout(() => add(left.includes(now) ? now : left[0]), 40);
+  }, [up, add]);
 
-/**
- * Pays every first-use cost while the page is still loading: compiles all the
- * shaders, then draws each diorama once into a single pixel so its buffers
- * are on the GPU before it is ever scrolled to. The next frame clears it.
- */
-function Warmup({ ready }: { ready: boolean }) {
-  const gl = useThree((s) => s.gl);
-  const scene = useThree((s) => s.scene);
-  const camera = useThree((s) => s.camera);
   useEffect(() => {
-    let timer = 0;
-    const draw = () => {
-      const hidden: THREE.Object3D[] = [];
-      scene.traverse((o) => {
-        if (!o.visible) {
-          hidden.push(o);
-          o.visible = true;
-        }
-      });
+    const { gl, scene, camera } = get();
+    const slot = scene.getObjectByName(slotName(up[up.length - 1]));
+    let stop: (() => void) | undefined;
+    if (!slot || slot.userData.prepared) next();
+    else stop = prepare(gl, scene, camera, slot, () => (draw.current = slot));
+    return () => {
+      stop?.();
+      clearTimeout(timer.current);
+    };
+  }, [get, up, next]);
+
+  useFrame(({ gl, scene, camera }) => {
+    const slot = draw.current;
+    if (!slot) return;
+    draw.current = null;
+    asShown(slot, () => {
+      gl.shadowMap.needsUpdate = true;
       gl.setScissorTest(true);
       gl.setScissor(0, 0, 1, 1);
       gl.render(scene, camera);
       gl.setScissorTest(false);
-      hidden.forEach((o) => (o.visible = false));
-    };
-    // Not compileAsync: its timer throws if a material goes away while it waits.
-    const materials = [...gl.compile(scene, camera)];
-    const pending = (m: THREE.Material) => {
-      const { currentProgram } = gl.properties.get(m) as { currentProgram?: { isReady(): boolean } };
-      return currentProgram ? !currentProgram.isReady() : false;
-    };
-    const wait = () => {
-      if (materials.some(pending)) timer = window.setTimeout(wait, 16);
-      else draw();
-    };
-    timer = window.setTimeout(wait, 16);
-    return () => clearTimeout(timer);
-    // Again once the developer model has arrived.
-  }, [gl, scene, camera, ready]);
+    });
+    gl.shadowMap.needsUpdate = true;
+    slot.userData.prepared = true;
+    next();
+  });
   return null;
+}
+
+/** The first diorama is prepared with the rest of the scene, before anything is drawn. */
+function FirstScene({ onDone }: { onDone: () => void }) {
+  const scene = useThree((s) => s.scene);
+  const done = useCallback(() => {
+    scene.getObjectByName(slotName(0))!.userData.prepared = true;
+    onDone();
+  }, [scene, onDone]);
+  return <FirstPaint onDone={done} />;
+}
+
+/** Waits for the figure, so no diorama has to wait for it later. */
+function Cast({ children }: { children: ReactNode }) {
+  useLoader(GLTFLoader, MODEL, withMeshopt);
+  return children;
 }
 
 const ARC_SEGMENTS = 96;
@@ -373,74 +382,49 @@ export default function Scene3D() {
   const mats = useMemo(() => makeMats(), []);
   useLayoutEffect(() => paintMats(mats, c), [mats, c]);
   useEffect(() => () => disposeMats(mats), [mats]);
-  const [ready, setReady] = useState(false);
-  const onReady = useCallback(() => setReady(true), []);
+  const [lit, setLit] = useState(false);
+  const [live, setLive] = useState(false);
+  const [up, setUp] = useState([0]); // dioramas set up so far
+  const onLit = useCallback(() => setLit(true), []);
+  const onLive = useCallback(() => setLive(true), []);
+  const add = useCallback((i: number) => startTransition(() => setUp((was) => (was.includes(i) ? was : [...was, i]))), []);
   // Shadows double the draw calls, so phones go without.
   const [shadows] = useState(() => window.innerWidth >= WIDE);
+
+  const [dpr, setDpr] = useState(shadows ? MAX_DPR : DPR_STEPS[2]);
 
   return (
     <Canvas
       shadows={shadows ? "soft" : false}
-      dpr={[1, MAX_DPR]}
+      frameloop={live ? "always" : "never"}
+      dpr={[Math.min(1, dpr), dpr]}
       camera={{ position: [0, 0, CAM_Z], fov: CAM_FOV, near: 0.1, far: 60 }}
       gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
-      style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }}
+      style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", opacity: live ? 1 : 0, transition: "opacity 0.6s ease-out" }}
     >
       <MatsContext.Provider value={mats}>
         <ColorsContext.Provider value={c}>
-          <Studio intensity={c.additive ? 0.3 : 0.42} />
+          <Studio intensity={c.additive ? 0.3 : 0.42} onLit={onLit} />
           <directionalLight position={[2, 1.5, 8]} intensity={0.35} color={c.lightA} />
           <directionalLight position={[5, 3, -4]} intensity={c.additive ? 1.1 : 0.5} color={c.lightB} />
-          <AdaptiveQuality />
-          <ScrollSync />
+          <Pace steps={DPR_STEPS} start={shadows ? 3 : 2} shadowEvery={2} rushing={rushing} onDpr={setDpr} />
+          {live && <ScrollSync />}
           <Driver />
           <CameraRig />
           <Particles />
-          <Stage>
-            <Slot id={["hero", "contact"]}>
-              <AtTheDesk />
-            </Slot>
-            <Slot id="agents">
-              <Agents />
-            </Slot>
-            <Slot id="impact">
-              <Impact />
-            </Slot>
-            <Slot id="office">
-              <Office onReady={onReady} />
-            </Slot>
-            <Slot id="retail">
-              <Retail />
-            </Slot>
-            <Slot id="process">
-              <Process />
-            </Slot>
-            <Slot id="cloud">
-              <CloudOps />
-            </Slot>
-            <Slot id="education">
-              <Education />
-            </Slot>
-            <Slot id="skills">
-              <Skills />
-            </Slot>
-            <Slot id="certs">
-              <Certs />
-            </Slot>
-            <Slot id="awards">
-              <Awards />
-            </Slot>
-            <Slot id="presence">
-              <Presence />
-            </Slot>
-            <Slot id="projects">
-              <Projects />
-            </Slot>
-            <Slot id="github">
-              <Github />
-            </Slot>
-          </Stage>
-          <Warmup ready={ready} />
+          <Suspense fallback={null}>
+            <Cast>
+              <Stage>
+                {up.map((i) => (
+                  <Slot key={i} id={DIORAMAS[i].id} name={slotName(i)}>
+                    {DIORAMAS[i].el}
+                  </Slot>
+                ))}
+              </Stage>
+              {lit && !live && <FirstScene onDone={onLive} />}
+            </Cast>
+          </Suspense>
+          {live && <StageHand up={up} add={add} />}
         </ColorsContext.Provider>
       </MatsContext.Provider>
     </Canvas>

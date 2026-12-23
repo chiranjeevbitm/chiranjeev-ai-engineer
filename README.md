@@ -37,7 +37,7 @@ A modern, responsive portfolio website built with **React + TypeScript + Vite** 
 - `src/three/desk/` holds the desk scene. `gestures.ts` lists the fourteen gestures and their order; `developerRig.ts` plays them. Recorded motion covers thinking, stretching and looking around; typing, the trackpad, the coffee and the wave are solved live so the hands meet the objects.
 - The other models are built in code in `src/three/Dioramas*.tsx` and lit by a studio HDRI. Only the one on screen is animated.
 - Visitors who ask for reduced motion get a still picture. Resolution drops by itself on slower devices.
-- Sources and licenses: `public/models/ASSETS.txt` and `public/models/developer.LICENSE.txt`. The face in `developer.glb` is my own likeness; please don't reuse it.
+- Sources and licenses: `public/models/ASSETS.txt` and `public/models/developer.LICENSE.txt`. The face in `src/assets/models/developer.glb` is my own likeness; please don't reuse it.
 
 ### UI/UX
 - 🌗 Dark/Light mode with smooth theme transitions

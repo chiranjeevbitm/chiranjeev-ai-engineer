@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import SceneBoundary from "../minimal/SceneBoundary";
 import { bindInput, onStageChange, stage, type SceneId } from "../three/input";
 
 // three.js and react-three-fiber are only downloaded when 3D mode is switched on.
@@ -51,9 +52,11 @@ export default function SceneLayer() {
         className="fixed inset-0 z-0 pointer-events-none"
         style={{ background: "var(--scene-bg)" }}
       />
-      <Suspense fallback={null}>
-        <Scene3D />
-      </Suspense>
+      <SceneBoundary>
+        <Suspense fallback={null}>
+          <Scene3D />
+        </Suspense>
+      </SceneBoundary>
       {/* Names the backdrop beside the content. Only shown where the stage has its own column. */}
       <div aria-hidden className="stage-caption hidden lg:flex">
         <span key={active} className={caption ? "stage-caption-chip" : "hidden"}>

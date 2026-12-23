@@ -15,7 +15,9 @@ const STORAGE_KEY = "view-mode";
 function detectWebGL(): boolean {
   try {
     const canvas = document.createElement("canvas");
-    return !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext(); // hand it back; browsers allow only a few
+    return !!gl;
   } catch {
     return false;
   }

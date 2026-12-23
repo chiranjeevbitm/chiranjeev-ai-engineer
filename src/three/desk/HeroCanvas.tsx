@@ -2,36 +2,21 @@
 // stands directly on the page. It renders only while it is on screen, trades
 // resolution for frame rate on slower devices, and holds still for visitors who
 // ask for reduced motion.
-import { useEffect, useRef, useState } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { REDUCED, damp } from "../kit";
+import { FirstPaint, Pace } from "../pace";
 import DeskScene from "./DeskScene";
 import { Studio } from "./Studio";
 
-const DPR = [1, 1.35, 1.75, 2];
+const STEPS = [1, 1.35, 1.75, 2];
 
-function Quality() {
-  const setDpr = useThree((s) => s.setDpr);
-  const q = useRef({ level: DPR.length - 1, n: 0, t: 0, warm: 2, slow: 0 });
-  useFrame((_, dt) => {
-    const s = q.current;
-    if (dt > 0.25) return;
-    s.n++;
-    s.t += dt;
-    if (s.t < 1) return;
-    const fps = s.n / s.t;
-    s.n = s.t = 0;
-    if (s.warm > 0) {
-      s.warm--;
-      return;
-    }
-    s.slow = fps < 45 ? s.slow + 1 : 0;
-    if (s.slow >= 2 && s.level > 0) {
-      s.level--;
-      s.slow = 0;
-      setDpr(Math.min(window.devicePixelRatio || 1, DPR[s.level]));
-    }
+/** Tells the page once there is a finished picture to fade in. */
+function Shown({ onReady }: { onReady?: () => void }) {
+  const frames = useRef(0);
+  useFrame(() => {
+    if (++frames.current === 3) onReady?.();
   });
   return null;
 }
@@ -75,7 +60,17 @@ function Rig({ still }: { still: boolean }) {
 export default function HeroCanvas({ dark, onReady }: { dark: boolean; onReady?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
+  // Nothing is drawn until the light, the figure and every shader are ready;
+  // until then the page stays free to scroll.
+  const [lit, setLit] = useState(false);
+  const [seated, setSeated] = useState(false);
+  const [live, setLive] = useState(false);
+  const onLit = useCallback(() => setLit(true), []);
+  const onSeated = useCallback(() => setSeated(true), []);
+  const onLive = useCallback(() => setLive(true), []);
   const small = typeof window !== "undefined" && window.innerWidth < 768;
+
+  const [dpr, setDpr] = useState(small ? STEPS[2] : STEPS[3]);
 
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "80px" });
@@ -87,13 +82,13 @@ export default function HeroCanvas({ dark, onReady }: { dark: boolean; onReady?:
     <div ref={box} className="absolute inset-0">
       <Canvas
         shadows="soft"
-        frameloop={visible ? "always" : "never"}
-        dpr={[1, 2]}
+        frameloop={visible && live ? "always" : "never"}
+        dpr={[1, dpr]}
         camera={{ fov: 26, near: 0.5, far: 60, position: [0, 2, 9] }}
         gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
         style={{ pointerEvents: "none" }}
       >
-        <Studio intensity={dark ? 0.26 : 0.4} />
+        <Studio intensity={dark ? 0.26 : 0.4} onLit={onLit} />
         <directionalLight
           position={[-4.5, 7, 5.5]}
           intensity={dark ? 1 : 2.2}
@@ -117,13 +112,15 @@ export default function HeroCanvas({ dark, onReady }: { dark: boolean; onReady?:
           <shadowMaterial transparent opacity={dark ? 0.35 : 0.14} depthWrite={false} />
         </mesh>
         <Rig still={REDUCED} />
-        <Quality />
+        <Pace steps={STEPS} start={small ? 2 : 3} shadowEvery={small ? 3 : 2} onDpr={setDpr} />
+        {lit && seated && !live && <FirstPaint onDone={onLive} />}
+        {live && <Shown onReady={onReady} />}
         <DeskScene
           dark={dark}
           still={REDUCED}
           desk={{ p: [-0.42, 0, 1.9], r: -0.66, s: 1.12 }}
           tower={{ p: [0.62, 0, -2.9], r: -0.34, s: 1 }}
-          onReady={onReady}
+          onReady={onSeated}
         />
       </Canvas>
     </div>

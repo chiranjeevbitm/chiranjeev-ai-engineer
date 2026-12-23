@@ -12,7 +12,7 @@ const HALF_PI = Math.PI / 2;
 const TAU = Math.PI * 2;
 
 // ---- Deloitte: the developer at work, the office behind -------------------
-export function Office({ onReady }: { onReady: () => void }) {
+export function Office() {
   const c = useColors();
   return (
     <DeskScene
@@ -21,7 +21,6 @@ export function Office({ onReady }: { onReady: () => void }) {
       staged
       desk={{ p: [-0.38, 0, 0.42], r: -0.55, s: 0.92 }}
       tower={{ p: [0.32, 0, -0.78], r: -0.3, s: 0.5 }}
-      onReady={onReady}
     />
   );
 }

@@ -61,7 +61,7 @@ export default function ResumeModal({ isOpen, onClose }: ResumeModalProps) {
         >
           {/* Backdrop */}
           <motion.div
-            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+            className="absolute inset-0 bg-black/75"
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -79,7 +79,7 @@ export default function ResumeModal({ isOpen, onClose }: ResumeModalProps) {
           >
             {/* Modal Header */}
             <motion.div
-              className="flex items-center justify-between px-6 py-4 bg-white/10 backdrop-blur-2xl rounded-t-2xl border-b border-white/10"
+              className="flex items-center justify-between px-6 py-4 bg-white/10 rounded-t-2xl border-b border-white/10"
               variants={contentVariants}
             >
               <div className="flex items-center gap-3">

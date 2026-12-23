@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { DeskMats } from "./materials";
 import { onStage, type V3 } from "../kit";
+import { Baked } from "../bake";
 import type { DeskLink } from "./link";
 import { MacBook } from "./MacBook";
 import { MUG_AT } from "./developerRig";
@@ -44,13 +45,30 @@ function leafGeometry() {
 function useGeos() {
   const geos = useMemo(() => {
     const mug = new THREE.LatheGeometry(
-      [[0, 0], [0.034, 0], [0.039, 0.004], [0.041, 0.02], [0.041, 0.09], [0.0395, 0.092], [0.038, 0.09], [0.0375, 0.012], [0, 0.01]].map(
-        ([x, y]) => new THREE.Vector2(x, y),
-      ),
+      [
+        [0, 0],
+        [0.034, 0],
+        [0.039, 0.004],
+        [0.041, 0.02],
+        [0.041, 0.09],
+        [0.0395, 0.092],
+        [0.038, 0.09],
+        [0.0375, 0.012],
+        [0, 0.01],
+      ].map(([x, y]) => new THREE.Vector2(x, y)),
       40,
     );
     const pot = new THREE.LatheGeometry(
-      [[0, 0], [0.05, 0], [0.056, 0.006], [0.07, 0.11], [0.068, 0.114], [0.063, 0.11], [0.06, 0.095], [0, 0.095]].map(([x, y]) => new THREE.Vector2(x, y)),
+      [
+        [0, 0],
+        [0.05, 0],
+        [0.056, 0.006],
+        [0.07, 0.11],
+        [0.068, 0.114],
+        [0.063, 0.11],
+        [0.06, 0.095],
+        [0, 0.095],
+      ].map(([x, y]) => new THREE.Vector2(x, y)),
       40,
     );
     return {
@@ -84,14 +102,46 @@ function useGeos() {
 }
 
 const CODE = [
-  [["#c792ea", 5], ["#82aaff", 9], ["#d6deeb", 7]],
-  [["", 2], ["#7fdbca", 8], ["#d6deeb", 3], ["#ecc48d", 12]],
-  [["", 2], ["#c792ea", 6], ["#82aaff", 11]],
-  [["", 4], ["#7fdbca", 6], ["#f78c6c", 4], ["#d6deeb", 8]],
-  [["", 4], ["#637777", 18]],
-  [["", 4], ["#82aaff", 10], ["#ecc48d", 9]],
-  [["", 2], ["#d6deeb", 2]],
-  [["", 2], ["#c792ea", 6], ["#d6deeb", 12]],
+  [
+    ["#c792ea", 5],
+    ["#82aaff", 9],
+    ["#d6deeb", 7],
+  ],
+  [
+    ["", 2],
+    ["#7fdbca", 8],
+    ["#d6deeb", 3],
+    ["#ecc48d", 12],
+  ],
+  [
+    ["", 2],
+    ["#c792ea", 6],
+    ["#82aaff", 11],
+  ],
+  [
+    ["", 4],
+    ["#7fdbca", 6],
+    ["#f78c6c", 4],
+    ["#d6deeb", 8],
+  ],
+  [
+    ["", 4],
+    ["#637777", 18],
+  ],
+  [
+    ["", 4],
+    ["#82aaff", 10],
+    ["#ecc48d", 9],
+  ],
+  [
+    ["", 2],
+    ["#d6deeb", 2],
+  ],
+  [
+    ["", 2],
+    ["#c792ea", 6],
+    ["#d6deeb", 12],
+  ],
   [["#d6deeb", 2]],
 ] as [string, number][][];
 
@@ -170,6 +220,7 @@ export function Workspace({ m, still, link }: { m: DeskMats; still: boolean; lin
   useFrame((state) => {
     if (still) return;
     const t = state.clock.elapsedTime;
+    if (t < last.current) last.current = 0; // the clock restarts when the canvas wakes up
     if (t - last.current < 0.11 || !onStage(root.current)) return;
     last.current = t;
     if (link.typing < 0.4) return; // the code grows only while the hands type
@@ -179,74 +230,76 @@ export function Workspace({ m, still, link }: { m: DeskMats; still: boolean; lin
 
   return (
     <group ref={root}>
-      {/* desk */}
-      <group position={[0, 0, 0.58]}>
-        <mesh geometry={g.top} material={m.oak} position={[0, TABLE_Y - 0.016, 0]} castShadow receiveShadow />
-        {[-0.62, 0.62].map((x) => (
-          <group key={x} position={[x, 0, 0]}>
-            <mesh geometry={g.leg} material={m.steel} position={[0, 0.365, 0]} castShadow />
-            <mesh geometry={g.foot} material={m.steel} position={[0, 0.015, 0]} castShadow />
-          </group>
-        ))}
-        <mesh geometry={g.beam} material={m.steel} position={[0, 0.69, 0]} castShadow />
-      </group>
-
-      <group position={[0, TABLE_Y, 0.52]}>
-        <MacBook screen={editor.tex} />
-      </group>
-
       {/* on the desk; the developer picks the mug up now and then */}
       <group ref={holdMug} position={MUG_AT}>
         <mesh geometry={g.mug} material={m.ceramic} castShadow receiveShadow />
         <mesh geometry={g.handle} material={m.ceramic} position={[0.026, 0.046, 0.0317]} rotation={[0, -0.884, -Math.PI * 0.575]} castShadow />
         <mesh geometry={g.coffee} material={own.coffee} position={[0, 0.078, 0]} rotation={[-Math.PI / 2, 0, 0]} />
       </group>
-      <group position={[-0.36, TABLE_Y, 0.44]} rotation={[0, 0.22, 0]}>
-        <mesh geometry={g.book} material={own.cover} position={[0, 0.007, 0]} castShadow receiveShadow />
-        <mesh geometry={g.pen} material={m.steel} position={[0.02, 0.019, 0]} rotation={[Math.PI / 2, 0, 0.3]} castShadow />
-      </group>
-      <mesh geometry={g.phone} material={m.plastic} position={[0.47, TABLE_Y + 0.004, 0.55]} rotation={[0, -0.2, 0]} castShadow />
-      <group position={[-0.4, TABLE_Y, 0.72]} scale={0.74}>
-        <mesh geometry={g.pot} material={m.ceramic} castShadow receiveShadow />
-        <mesh geometry={g.soil} material={own.soil} position={[0, 0.097, 0]} rotation={[-Math.PI / 2, 0, 0]} />
-        {LEAVES.map((l, i) => (
-          <mesh key={i} geometry={g.leaf} material={m.leaf} position={[0, 0.09, 0]} rotation={[l.rot[0], l.rot[1], 0, "YXZ"]} scale={l.s} castShadow />
-        ))}
-      </group>
-      {/* LED desk lamp */}
-      <group position={[-0.64, TABLE_Y, 0.74]} rotation={[0, Math.PI, 0]}>
-        <mesh geometry={g.lampFoot} material={m.steel} position={[0, 0.007, 0]} castShadow />
-        <mesh geometry={g.tube} material={m.steel} position={[0, 0.21, 0]} scale={[0.007, 0.4, 0.007]} castShadow />
-        <group position={[-0.13, 0.41, 0]}>
-          <mesh geometry={g.lampBar} material={m.steel} castShadow />
-          <mesh geometry={g.lampGlow} material={m.lamp} position={[0, -0.0065, 0]} />
-        </group>
-      </group>
-
-      {/* chair */}
-      <group position={[0, 0, -0.02]}>
-        <mesh geometry={g.seat} material={m.fabric} position={[0, 0.42, 0.06]} castShadow receiveShadow />
-        <mesh geometry={g.back} material={m.fabric} position={[0, 0.83, -0.235]} rotation={[-0.09, 0, 0]} castShadow receiveShadow />
-        <mesh geometry={g.beam} material={m.steel} position={[0, 0.55, -0.24]} rotation={[0.1, 0, Math.PI / 2]} scale={[0.26, 1, 0.7]} castShadow />
-        <mesh geometry={g.tube} material={m.steel} position={[0, 0.37, -0.07]} rotation={[Math.PI / 2, 0, 0]} scale={[0.028, 0.34, 0.016]} castShadow />
-        {[-1, 1].map((s) => (
-          <group key={s} position={[s * 0.285, 0, 0.02]}>
-            <mesh geometry={g.arm} material={m.plastic} position={[0, 0.63, 0]} castShadow />
-            <mesh geometry={g.tube} material={m.steel} position={[0, 0.51, -0.02]} scale={[0.013, 0.22, 0.013]} castShadow />
-            <mesh geometry={g.tube} material={m.steel} position={[-s * 0.05, 0.395, -0.02]} rotation={[0, 0, Math.PI / 2]} scale={[0.013, 0.13, 0.013]} castShadow />
-          </group>
-        ))}
-        <mesh geometry={g.tube} material={m.alu} position={[0, 0.24, 0.02]} scale={[0.024, 0.28, 0.024]} castShadow />
-        {[0, 1, 2, 3, 4].map((i) => {
-          const a = (i / 5) * Math.PI * 2 + 0.3;
-          return (
-            <group key={i} position={[0, 0, 0.02]} rotation={[0, a, 0]}>
-              <mesh geometry={g.spoke} material={m.steel} position={[0, 0.085, 0.15]} rotation={[0.09, 0, 0]} castShadow />
-              <mesh geometry={g.wheel} material={m.plastic} position={[0, 0.026, 0.29]} rotation={[0, 0, Math.PI / 2]} castShadow />
+      <Baked>
+        {/* desk */}
+        <group position={[0, 0, 0.58]}>
+          <mesh geometry={g.top} material={m.oak} position={[0, TABLE_Y - 0.016, 0]} castShadow receiveShadow />
+          {[-0.62, 0.62].map((x) => (
+            <group key={x} position={[x, 0, 0]}>
+              <mesh geometry={g.leg} material={m.steel} position={[0, 0.365, 0]} castShadow />
+              <mesh geometry={g.foot} material={m.steel} position={[0, 0.015, 0]} castShadow />
             </group>
-          );
-        })}
-      </group>
+          ))}
+          <mesh geometry={g.beam} material={m.steel} position={[0, 0.69, 0]} castShadow />
+        </group>
+
+        <group position={[0, TABLE_Y, 0.52]}>
+          <MacBook screen={editor.tex} />
+        </group>
+
+        <group position={[-0.36, TABLE_Y, 0.44]} rotation={[0, 0.22, 0]}>
+          <mesh geometry={g.book} material={own.cover} position={[0, 0.007, 0]} castShadow receiveShadow />
+          <mesh geometry={g.pen} material={m.steel} position={[0.02, 0.019, 0]} rotation={[Math.PI / 2, 0, 0.3]} castShadow />
+        </group>
+        <mesh geometry={g.phone} material={m.plastic} position={[0.47, TABLE_Y + 0.004, 0.55]} rotation={[0, -0.2, 0]} castShadow />
+        <group position={[-0.4, TABLE_Y, 0.72]} scale={0.74}>
+          <mesh geometry={g.pot} material={m.ceramic} castShadow receiveShadow />
+          <mesh geometry={g.soil} material={own.soil} position={[0, 0.097, 0]} rotation={[-Math.PI / 2, 0, 0]} />
+          {LEAVES.map((l, i) => (
+            <mesh key={i} geometry={g.leaf} material={m.leaf} position={[0, 0.09, 0]} rotation={[l.rot[0], l.rot[1], 0, "YXZ"]} scale={l.s} castShadow />
+          ))}
+        </group>
+        {/* LED desk lamp */}
+        <group position={[-0.64, TABLE_Y, 0.74]} rotation={[0, Math.PI, 0]}>
+          <mesh geometry={g.lampFoot} material={m.steel} position={[0, 0.007, 0]} castShadow />
+          <mesh geometry={g.tube} material={m.steel} position={[0, 0.21, 0]} scale={[0.007, 0.4, 0.007]} castShadow />
+          <group position={[-0.13, 0.41, 0]}>
+            <mesh geometry={g.lampBar} material={m.steel} castShadow />
+            <mesh geometry={g.lampGlow} material={m.lamp} position={[0, -0.0065, 0]} />
+          </group>
+        </group>
+
+        {/* chair */}
+        <group position={[0, 0, -0.02]}>
+          <mesh geometry={g.seat} material={m.fabric} position={[0, 0.42, 0.06]} castShadow receiveShadow />
+          <mesh geometry={g.back} material={m.fabric} position={[0, 0.83, -0.235]} rotation={[-0.09, 0, 0]} castShadow receiveShadow />
+          <mesh geometry={g.beam} material={m.steel} position={[0, 0.55, -0.24]} rotation={[0.1, 0, Math.PI / 2]} scale={[0.26, 1, 0.7]} castShadow />
+          <mesh geometry={g.tube} material={m.steel} position={[0, 0.37, -0.07]} rotation={[Math.PI / 2, 0, 0]} scale={[0.028, 0.34, 0.016]} castShadow />
+          {[-1, 1].map((s) => (
+            <group key={s} position={[s * 0.285, 0, 0.02]}>
+              <mesh geometry={g.arm} material={m.plastic} position={[0, 0.63, 0]} castShadow />
+              <mesh geometry={g.tube} material={m.steel} position={[0, 0.51, -0.02]} scale={[0.013, 0.22, 0.013]} castShadow />
+              <mesh geometry={g.tube} material={m.steel} position={[-s * 0.05, 0.395, -0.02]} rotation={[0, 0, Math.PI / 2]} scale={[0.013, 0.13, 0.013]} castShadow />
+            </group>
+          ))}
+          <mesh geometry={g.tube} material={m.alu} position={[0, 0.24, 0.02]} scale={[0.024, 0.28, 0.024]} castShadow />
+          {[0, 1, 2, 3, 4].map((i) => {
+            const a = (i / 5) * Math.PI * 2 + 0.3;
+            return (
+              <group key={i} position={[0, 0, 0.02]} rotation={[0, a, 0]}>
+                <mesh geometry={g.spoke} material={m.steel} position={[0, 0.085, 0.15]} rotation={[0.09, 0, 0]} castShadow />
+                <mesh geometry={g.wheel} material={m.plastic} position={[0, 0.026, 0.29]} rotation={[0, 0, Math.PI / 2]} castShadow />
+              </group>
+            );
+          })}
+        </group>
+      </Baked>
     </group>
   );
 }

@@ -138,6 +138,7 @@ export function Tower({ m, dark, still }: { m: DeskMats; dark: boolean; still: b
   const lastPaint = useRef(0);
   useFrame((state) => {
     const t = state.clock.elapsedTime;
+    if (t < lastPaint.current) lastPaint.current = 0; // the clock restarts when the canvas wakes up
     if (still || t - lastPaint.current < 0.12 || !onStage(lit.current)) return;
     lastPaint.current = t;
     paint(t, 0.08);

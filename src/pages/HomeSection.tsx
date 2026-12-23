@@ -54,12 +54,12 @@ export default function HomeSection({ onNavigate }: Props) {
         {/* Parallax glow */}
         {!is3D && (
           <motion.div
-            className="absolute inset-0 z-[1] opacity-40"
-            animate={{ scale: [1, 1.05, 1], opacity: [0.4, 0.5, 0.4] }}
+            className="absolute inset-0 z-[1] opacity-40 pointer-events-none"
+            /* Drawn as a gradient: a blur this wide is slow on phones. */
+            style={{ background: "radial-gradient(circle 540px at center, rgb(var(--c-primary) / 0.1), rgb(var(--c-primary) / 0.05) 62%, transparent)" }}
+            animate={{ opacity: [0.4, 0.5, 0.4] }}
             transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/10 blur-[140px] rounded-full"></div>
-          </motion.div>
+          />
         )}
         <div className={`relative z-10 text-center max-w-4xl ${is3D ? "lg:text-left lg:max-w-xl xl:max-w-2xl lg:ml-[max(0px,calc((100%-1152px)/2))]" : ""}`}>
           <motion.div

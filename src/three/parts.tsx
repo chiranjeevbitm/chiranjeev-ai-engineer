@@ -11,12 +11,13 @@ import { MOTION, damp } from "./kit";
  * anything. Scrolling down, the old diorama lifts away and the new one rises
  * from below; scrolling up runs it the other way round.
  */
-export function Slot({ id, children }: { id: SceneId | SceneId[]; children: ReactNode }) {
+export function Slot({ id, name, children }: { id: SceneId | SceneId[]; name: string; children: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   const vis = useRef(0);
 
   useFrame((_, rawDt) => {
     const g = ref.current!;
+    if (!g.userData.prepared) return; // not before its shaders are (see StageHand)
     const dt = Math.min(rawDt, 0.05);
     const on = typeof id === "string" ? stage.active === id : id.includes(stage.active);
     vis.current = damp(vis.current, on ? 1 : 0, on ? 6.5 : 11, dt);
@@ -34,7 +35,7 @@ export function Slot({ id, children }: { id: SceneId | SceneId[]; children: Reac
   });
 
   return (
-    <group ref={ref} visible={false}>
+    <group ref={ref} name={name} visible={false}>
       {children}
     </group>
   );

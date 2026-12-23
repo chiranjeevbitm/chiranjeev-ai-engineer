@@ -10,8 +10,11 @@ import { clone as cloneRig } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { clamp, damp, seeded } from "../kit";
 import { combHair, softenSkin } from "./skin";
 import { FACE, GESTURES, ROUTINE, type FaceShape, type Gesture, type GestureName, type Hand } from "./gestures";
+import MODEL from "../../assets/models/developer.glb?url";
 
-export const MODEL = "/models/developer.glb";
+export { MODEL };
+
+
 export const withMeshopt = (loader: GLTFLoader) => {
   loader.setMeshoptDecoder(MeshoptDecoder);
 };

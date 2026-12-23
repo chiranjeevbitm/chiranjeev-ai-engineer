@@ -10,6 +10,13 @@
     { "src": "/Chiranjeev_GenAI_5\\+years\\.pdf", "dest": "/Chiranjeev_Kumar_Resume_Oct2026.pdf" },
     { "src": "/favicon\\.svg", "dest": "/favicon.svg" },
     { "handle": "filesystem" },
-    { "src": "/.*", "dest": "/index.html" }
+    { "src": "/assets/.*", "status": 404 },
+    { "src": "/.*", "dest": "/index.html" },
+    { "handle": "hit" },
+    {
+      "src": "/assets/.*",
+      "headers": { "cache-control": "public, max-age=31536000, immutable" },
+      "continue": true
+    }
   ]
 }
