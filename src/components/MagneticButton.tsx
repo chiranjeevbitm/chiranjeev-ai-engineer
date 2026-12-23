@@ -21,11 +21,13 @@ export default function MagneticButton({
   rel,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
+    const el = ref.current ?? btn.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
     const x = e.clientX - rect.left - rect.width / 2;
     const y = e.clientY - rect.top - rect.height / 2;
     setPosition({ x: x * 0.3, y: y * 0.3 });
@@ -62,8 +64,9 @@ export default function MagneticButton({
   }
 
   return (
-    <div
-      ref={ref}
+    <button
+      type="button"
+      ref={btn}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={onClick}
@@ -71,6 +74,6 @@ export default function MagneticButton({
       style={{ cursor: "pointer" }}
     >
       {content}
-    </div>
+    </button>
   );
 }

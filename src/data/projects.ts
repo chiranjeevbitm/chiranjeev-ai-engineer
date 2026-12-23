@@ -21,6 +21,8 @@ export interface GitHubRepo {
   url: string;
   stars: number;
   pushedAt: string; // ISO date of the last push
+  /** Address of its GitHub Pages site, when it has one. */
+  page?: string;
 }
 
 /** Shown in the "My Healthcare Domain Work" section instead of the general project grid. */
@@ -102,7 +104,6 @@ export const projects: Project[] = [
       "The production build of Arogya Rx for Dr. Deepak Kumar (MBBS, MD General Medicine) at Arogya Clinic, Muzaffarpur. One system covers the day: a 14-day appointment book with WhatsApp reminders, online and WhatsApp bookings with photo intake of old prescriptions and lab reports, a token queue with one-tap templates and Hinglish voice-to-prescription, medicine search with Jan Aushadhi prices and allergy, duplicate and interaction checks, Hindi dose lines, and print, PDF or WhatsApp delivery on the doctor's own letterhead, with patient details laid out like the ITM Hospital OPD parchi and a free-text instruction that can replace the structured dose line when a doctor needs it. It also keeps a patient timeline with HbA1c, BP and sugar trends, billing with UPI receipts and CSV export, and a public booking page. \"Ask Arogya\" answers plain-language questions over the clinic's own records. Role-based logins for doctor, reception and admin, an activity log, and a letterhead studio for layout, logo and signature.",
     category: "Data Engineering",
     tags: ["Healthcare", "Hindi + English", "Voice-to-Rx", "WhatsApp", "React", "TypeScript", "Hono", "Supabase", "Vercel"],
-    githubUrl: "https://github.com/chiranjeevbitm/arogya-rx-dr-deepak",
     image: "/images/opt/arogya-rx-dr-deepak.jpg",
     featured: true,
     status: "In clinic use",
@@ -113,7 +114,6 @@ export const projects: Project[] = [
       { metric: "Clinic", value: "Muzaffarpur" }
     ],
     links: {
-      github: "https://github.com/chiranjeevbitm/arogya-rx-dr-deepak",
       article: "https://medium.com/@chiranjeevkumar47/arogya-rx-a-hindi-first-prescription-app-for-indian-clinics-ed10e1e482f8"
     }
   },
@@ -278,19 +278,20 @@ export const projects: Project[] = [
   {
     id: "sitamarhi-health",
     title: "Sitamarhi Health Portal",
-    tagline: "Full-Stack Healthcare Dashboard & Community Health Platform",
+    tagline: "Maternal and child health dashboard for CHC Nanpur",
     description:
-      "A comprehensive healthcare portal for Sitamarhi, Bihar, featuring a medical dashboard with real-time health metrics, patient management, resource tracking, and community health initiatives. Built with modern web technologies and deployed on Vercel for scalable access across the region.",
-    category: "Data Engineering",
-    tags: ["Healthcare", "Dashboard", "React", "Data Visualization", "Community Health"],
+      "A prototype dashboard for tracking maternal and child health at CHC Nanpur in Sitamarhi district, Bihar. It shows how the block compares with the district on antenatal care, anaemia and institutional deliveries, and which health sub-centres need attention first. It works in English and Hindi and runs on demo data.",
+    category: "Healthcare",
+    tags: ["Healthcare", "Dashboard", "Hindi + English", "React", "TypeScript", "Recharts"],
     githubUrl: "https://github.com/chiranjeevbitm/sitamarhi-health--portal",
     image: "/images/opt/medical-dashboard.jpg",
     featured: true,
+    status: "Live demo",
     impact: [
-      { metric: "Domain", value: "Healthcare" },
-      { metric: "Platform", value: "Vercel" },
-      { metric: "Stack", value: "Full-Stack" },
-      { metric: "Focus", value: "Community Health" }
+      { metric: "Block", value: "CHC Nanpur" },
+      { metric: "Tracks", value: "ANC, anaemia, delivery" },
+      { metric: "Languages", value: "English + Hindi" },
+      { metric: "Data", value: "Demo only" }
     ],
     links: {
       demo: "https://sitamarhi-health-portal.vercel.app/",
@@ -300,19 +301,20 @@ export const projects: Project[] = [
   {
     id: "shikshak",
     title: "Shikshak Sahayak (शिक्षक सहायक)",
-    tagline: "AI-Powered Teacher Assistant for 400K+ BSEB Teachers",
+    tagline: "Hindi-first assistant for Bihar Board teachers",
     description:
-      "A comprehensive Hindi-first AI platform built in one weekend to support Bihar Board teachers with lesson planning, assessment generation, digital textbooks, and government notices aggregation. Deployed to production serving real users.",
+      "An AI platform for Bihar Board (BSEB) teachers, first built in one weekend. It puts lesson plans, quizzes, textbooks and government notices in one Hindi-first app, so teachers spend less of the evening on preparation. The board has roughly 4 lakh teachers.",
     category: "GenAI",
-    tags: ["Education", "NLP", "React", "FastAPI", "PostgreSQL", "Hindi-First"],
+    tags: ["Education", "Hindi + English", "LLM", "React", "FastAPI", "Supabase"],
     githubUrl: "https://github.com/chiranjeevbitm/shikshak-Sahayak",
     image: "/images/opt/sikshak-sahayak.jpg",
     featured: true,
     impact: [
-      { metric: "Target Users", value: "400K+" },
-      { metric: "Build Time", value: "1 Weekend" },
-      { metric: "Engagement", value: "642 Views" },
-      { metric: "Languages", value: "Hindi/English" }
+      { metric: "Teachers in scope", value: "~4 lakh" },
+      { metric: "First build", value: "1 weekend" },
+      { metric: "Engagement", value: "642 views" },
+      { metric: "Textbooks", value: "Class 1 to 8" },
+      { metric: "Languages", value: "Hindi + English" }
     ],
     links: {
       github: "https://github.com/chiranjeevbitm/shikshak-Sahayak",
@@ -322,19 +324,20 @@ export const projects: Project[] = [
   {
     id: "crag",
     title: "Multimodal CRAG",
-    tagline: "Comprehensive RAG System with Multimodal Capabilities",
+    tagline: "Five agents that check their own search results before answering",
     description:
-      "Enterprise-grade RAG system integrating document extraction, vector indexing, and generative retrieval with Azure OpenAI. Handles text, images, and structured data for comprehensive AI-powered search.",
+      "A corrective RAG system for documents and images. Instead of trusting whatever the search returns, it grades each result, and goes to the web when the documents don't hold the answer. You can watch every agent's step live while it works.",
     category: "RAG",
-    tags: ["RAG", "Azure OpenAI", "LangChain", "Vector Search", "Multimodal"],
+    tags: ["RAG", "Multi-Agent", "Azure OpenAI", "LangChain", "Tavily", "FastAPI", "React"],
     githubUrl: "https://github.com/chiranjeevbitm/multimodal_crag",
     image: "/images/opt/multimodal-crag.jpg",
     featured: true,
+    status: "Built",
     impact: [
-      { metric: "Type", value: "Multimodal" },
-      { metric: "Platform", value: "Azure OpenAI" },
-      { metric: "Retrieval", value: "Hybrid Search" },
-      { metric: "Deployment", value: "Production" }
+      { metric: "Agents", value: "5" },
+      { metric: "Files", value: "PDF, DOCX, XLSX, TXT, images" },
+      { metric: "Fallback", value: "Web search" },
+      { metric: "Logs", value: "Live over WebSocket" }
     ],
     links: {
       github: "https://github.com/chiranjeevbitm/multimodal_crag"
@@ -343,7 +346,7 @@ export const projects: Project[] = [
   {
     id: "rdvconet",
     title: "RDVCoNet: COVID-19 Detection",
-    tagline: "Master's Thesis - Novel Ensemble Transfer Learning",
+    tagline: "Master's research: reading chest X-rays with three combined networks",
     description:
       "Developed an innovative deep learning model combining VGG16, ResNet50, and DenseNet for COVID-19 detection from chest X-rays. Achieved state-of-the-art accuracy. Published research with open-source implementation.",
     category: "Machine Learning",
@@ -351,6 +354,7 @@ export const projects: Project[] = [
     githubUrl: "https://github.com/chiranjeevbitm/RDVCoNet",
     image: "/images/opt/rdvconet.jpg",
     featured: true,
+    status: "Published",
     impact: [
       { metric: "Venue", value: "Elsevier (2021)" },
       { metric: "Performance", value: "SOTA" },
@@ -365,19 +369,20 @@ export const projects: Project[] = [
   {
     id: "enhanced-img",
     title: "Enhanced Image Prompting",
-    tagline: "Advanced Image Generation and Enhancement Pipeline",
+    tagline: "Turns a rough idea into a better image prompt",
     description:
-      "LLM-based prompt engineering and diffusion model pipeline for high-quality image generation. Combines structured prompt optimization with advanced diffusion techniques for superior outputs.",
+      "A small tool that refines and expands text prompts for image models such as Midjourney, DALL-E and Stable Diffusion. It works on the wording only: the pictures themselves come from the image model you use.",
     category: "GenAI",
-    tags: ["LLMs", "Diffusion", "Prompt Engineering", "Python"],
+    tags: ["Prompt Engineering", "LLMs", "Python"],
     githubUrl: "https://github.com/chiranjeevbitm/Enhanced_image_prompting",
     image: "/images/opt/enhanced-image.jpg",
     featured: false,
+    status: "Utility",
     impact: [
-      { metric: "Type", value: "Image Gen" },
-      { metric: "Approach", value: "LLM + Diffusion" },
-      { metric: "Quality", value: "High-Fidelity" },
-      { metric: "Automation", value: "End-to-End" }
+      { metric: "Input", value: "Rough idea" },
+      { metric: "Output", value: "Refined prompt" },
+      { metric: "Works with", value: "Midjourney, DALL-E, SD" },
+      { metric: "Language", value: "Python" }
     ],
     links: {
       github: "https://github.com/chiranjeevbitm/Enhanced_image_prompting"
@@ -386,19 +391,20 @@ export const projects: Project[] = [
   {
     id: "medguardian",
     title: "MedGuardian",
-    tagline: "AI-Powered Medical Data Guardian System",
+    tagline: "Emergency help and legal support app for doctors",
     description:
-      "Privacy-preserving ML system for secure healthcare data processing. Implements advanced techniques for medical data protection while maintaining AI model performance and accuracy.",
-    category: "Machine Learning",
-    tags: ["Healthcare", "Privacy", "Deep Learning", "Security"],
+      "A safety app for doctors who face violence or legal threats at work. Holding the SOS button starts a 3-2-1 countdown, then opens an emergency screen that shows the response unit on its way, a lawyer to call and live updates. It also gives the doctor an FIR template, a place to follow legal cases and a community of other doctors. This is a working prototype that runs on sample data held in memory.",
+    category: "Mobile & Web",
+    tags: ["Healthcare", "Doctor Safety", "FastAPI", "Expo", "React Native", "WebSockets"],
     githubUrl: "https://github.com/chiranjeevbitm/medguardian",
     image: "/images/opt/medguardian.jpg",
     featured: false,
+    status: "Prototype",
     impact: [
-      { metric: "Domain", value: "Healthcare" },
-      { metric: "Focus", value: "Privacy-Preserving" },
-      { metric: "Technique", value: "Federated Learning" },
-      { metric: "Compliance", value: "HIPAA-Aligned" }
+      { metric: "Trigger", value: "Hold to SOS" },
+      { metric: "Updates", value: "Live over WebSocket" },
+      { metric: "App", value: "iOS, Android, web" },
+      { metric: "Data", value: "Sample only" }
     ],
     links: {
       github: "https://github.com/chiranjeevbitm/medguardian"
@@ -407,12 +413,11 @@ export const projects: Project[] = [
   {
     id: "resume-builder",
     title: "ATS-Friendly AI Resume Builder",
-    tagline: "Intelligent Resume Builder with AI Content Optimization",
+    tagline: "Resume builder tuned for applicant tracking systems",
     description:
       "AI-powered resume builder that generates ATS-optimized resumes with intelligent content suggestions, formatting, and keyword optimization for better recruiter visibility.",
     category: "GenAI",
     tags: ["AI", "NLP", "React", "ATS", "Content Gen"],
-    githubUrl: "https://github.com/chiranjeevbitm/Ats_friendly_AI_resume_builder",
     image: "/images/opt/ats-friendly-ai-resume.jpg",
     featured: false,
     impact: [
@@ -421,26 +426,25 @@ export const projects: Project[] = [
       { metric: "Features", value: "Smart Suggestions" },
       { metric: "Target", value: "Job Seekers" }
     ],
-    links: {
-      github: "https://github.com/chiranjeevbitm/Ats_friendly_AI_resume_builder"
-    }
+    links: {}
   },
   {
     id: "leadership-insight",
     title: "Leadership Insight Agent",
-    tagline: "Multi-Agent System for Leadership Analysis",
+    tagline: "Ask questions of a company's annual filings and get charts back",
     description:
-      "Multi-agent system that analyzes leadership traits from behavioral data and generates actionable insights. Demonstrates expertise in agentic AI architectures and behavioral analytics.",
-    category: "Machine Learning",
-    tags: ["Agentic AI", "Analytics", "Python", "Multi-Agent"],
+      "A retrieval agent that answers leadership questions from company filings, set up on Apple's FY2024 and FY2025 reports. Every answer comes from the documents, and when numbers are involved a second model call turns them into a chart. Files are read in parallel, with OCR for scanned pages.",
+    category: "RAG",
+    tags: ["RAG", "Azure OpenAI", "LangChain", "FAISS", "Streamlit", "Plotly"],
     githubUrl: "https://github.com/chiranjeevbitm/Leadership-Insight-Agent",
     image: "/images/opt/ledership-insight.jpg",
     featured: false,
+    status: "Built",
     impact: [
-      { metric: "Architecture", value: "Multi-Agent" },
-      { metric: "Data", value: "Behavioral" },
-      { metric: "Output", value: "Actionable Insights" },
-      { metric: "Domain", value: "Leadership" }
+      { metric: "Source", value: "Apple FY2024–25 filings" },
+      { metric: "Index", value: "FAISS" },
+      { metric: "Models", value: "Azure OpenAI" },
+      { metric: "Output", value: "Text + charts" }
     ],
     links: {
       github: "https://github.com/chiranjeevbitm/Leadership-Insight-Agent"
@@ -454,7 +458,6 @@ export const projects: Project[] = [
       "Processed 1,050+ PO line items across 5 indirect procurement categories for a 400-person professional services firm. Identified top savings opportunities with ranged estimates using AI-driven analytics.",
     category: "Data Engineering",
     tags: ["Spend Analysis", "Data Cleaning", "Cost Optimisation", "Excel", "Python"],
-    githubUrl: "https://github.com/chiranjeevbitm/english-quest",
     image: "/images/opt/english-quest.jpg",
     featured: false,
     impact: [
@@ -463,28 +466,28 @@ export const projects: Project[] = [
       { metric: "Firm Size", value: "400 People" },
       { metric: "Focus", value: "Cost Savings" }
     ],
-    links: {
-      github: "https://github.com/chiranjeevbitm/english-quest"
-    }
+    links: {}
   },
   {
     id: "doctors-profile",
-    title: "Doctors Profile",
-    tagline: "Full-Stack Healthcare Profile Management",
+    title: "Doctor's Website: Arogya Clinic",
+    tagline: "Website and booking for a physician in Muzaffarpur",
     description:
-      "Full-stack web application for managing doctor profiles, appointments, and patient records with a modern responsive UI built with React and Node.js.",
-    category: "Data Engineering",
-    tags: ["React", "Node.js", "MongoDB", "Full-Stack"],
+      "The public website of Dr. Deepak Kumar (MBBS, MD) and Arogya Clinic, Muzaffarpur. Patients can read about the doctor and the services, book an appointment, or message the clinic on WhatsApp.",
+    category: "Healthcare",
+    tags: ["Healthcare", "React", "Vite", "Tailwind CSS", "FastAPI"],
     githubUrl: "https://github.com/chiranjeevbitm/Doctors-Profile",
     image: "/images/opt/docto-profile.jpg",
     featured: false,
+    status: "Live",
     impact: [
-      { metric: "Stack", value: "Full-Stack" },
-      { metric: "Frontend", value: "React" },
-      { metric: "Backend", value: "Node.js" },
-      { metric: "Database", value: "MongoDB" }
+      { metric: "Frontend", value: "React 19 on Vercel" },
+      { metric: "Backend", value: "FastAPI on Render" },
+      { metric: "Booking", value: "Email + WhatsApp" },
+      { metric: "Clinic", value: "Muzaffarpur" }
     ],
     links: {
+      demo: "https://doctors-profile-chi.vercel.app/",
       github: "https://github.com/chiranjeevbitm/Doctors-Profile"
     }
   },
@@ -496,7 +499,6 @@ export const projects: Project[] = [
       "A production-grade, async, multi-tenant engine for building AI copilots. You bring tools + domain context; it provides the reasoning loop, orchestration, and serving fabric. Features the OPEV loop of typed decisions (Observe→Plan→Execute→Validate), verified_by clause eliminating hallucinated 'done' verdicts, Kahn's-algorithm scheduler for safe parallel execution (~2x faster), Lossless Context Management with append-only immutable log, and Agent-as-a-service with stateless workers on a message bus. Deployed as process roles — gateway / orchestrator / worker. Built with Postgres, Redis, RabbitMQ/Azure Service Bus with hexagonal ports for zero-code Azure migration.",
     category: "GenAI",
     tags: ["Agentic AI", "Multi-Tenant", "OPEV Loop", "Kahn's Algorithm", "Azure", "Redis", "Postgres", "RabbitMQ"],
-    githubUrl: "https://github.com/chiranjeevbitm/copilot-core-sdk",
     image: "/images/opt/custom-built-copilot.jpg",
     featured: true,
     impact: [
@@ -505,9 +507,7 @@ export const projects: Project[] = [
       { metric: "Context", value: "Lossless LM" },
       { metric: "Deployment", value: "Gateway/Orch/Worker" }
     ],
-    links: {
-      github: "https://github.com/chiranjeevbitm/copilot-core-sdk"
-    }
+    links: {}
   },
   {
     id: "revit-copilot-agent",
@@ -517,7 +517,6 @@ export const projects: Project[] = [
       "The Copilot platform inside Autodesk Revit — the same chat UI docked in a pyRevit pane, plus an agent whose tools execute real IronPython on the live model. Features two universal primitives: revit_search_api (live .NET reflection = ground truth, no hallucinated members) and revit_run_script (agent-authored IronPython in one transaction with rollback). Includes Apply-then-Review (Keep/Undo) workflow with change ledger, WebSocket bridge (port 9100) with command_id correlation, identity end-to-end via gateway JWT, and deterministic trace engine for high-stakes fabrication tracing. Supports 500 developers via Redis presence registry.",
     category: "GenAI",
     tags: ["Revit", "Agentic AI", "IronPython", "WebSocket", "pyRevit", "BIM", "Autodesk"],
-    githubUrl: "https://github.com/chiranjeevbitm/revit-copilot-agent",
     image: "/images/opt/revit-copilot-agent.jpg",
     featured: true,
     impact: [
@@ -526,24 +525,22 @@ export const projects: Project[] = [
       { metric: "Scale", value: "500 Developers" },
       { metric: "Bridge", value: "WebSocket Port 9100" }
     ],
-    links: {
-      github: "https://github.com/chiranjeevbitm/revit-copilot-agent"
-    }
+    links: {}
   },
 ];
 
 // Shown only when GitHub can't be reached and nothing is cached in the
 // browser; normally the list is loaded live (see src/lib/github.ts).
-// Snapshot taken 14 Nov 2026.
+// Snapshot taken 23 Dec 2026.
 export const githubRepos: GitHubRepo[] = [
   {
-    name: "chiranjeev-ai-engineer",
-    description:
-      "AI Portfolio: Production GenAI Specialist @ Deloitte | React + TypeScript + Tailwind CSS | NVIDIA Certified | Dual Master's in AI/ML",
-    language: "TypeScript",
-    url: "https://github.com/chiranjeevbitm/chiranjeev-ai-engineer",
+    name: "chc-nanpur",
+    description: "",
+    language: "",
+    url: "https://github.com/chiranjeevbitm/chc-nanpur",
     stars: 0,
-    pushedAt: "2026-11-14T11:13:21Z",
+    pushedAt: "2026-12-23T12:51:58Z",
+    page: "https://chiranjeevbitm.github.io/chc-nanpur/",
   },
   {
     name: "chiranjeevbitm.github.io",
@@ -551,42 +548,73 @@ export const githubRepos: GitHubRepo[] = [
     language: "HTML",
     url: "https://github.com/chiranjeevbitm/chiranjeevbitm.github.io",
     stars: 1,
-    pushedAt: "2026-11-14T11:04:09Z",
+    pushedAt: "2026-12-22T13:54:08Z",
+    page: "https://chiranjeevbitm.github.io/",
+  },
+  {
+    name: "chiranjeev-ai-engineer",
+    description: "AI Portfolio: Production GenAI Specialist @ Deloitte | React + TypeScript + Tailwind CSS | NVIDIA Certified | Dual Master's in AI/ML",
+    language: "TypeScript",
+    url: "https://github.com/chiranjeevbitm/chiranjeev-ai-engineer",
+    stars: 0,
+    pushedAt: "2026-12-20T17:14:55Z",
+  },
+  {
+    name: "product-demo-video-skill",
+    description: "",
+    language: "",
+    url: "https://github.com/chiranjeevbitm/product-demo-video-skill",
+    stars: 0,
+    pushedAt: "2026-12-20T05:19:58Z",
+  },
+  {
+    name: "work-graph-skill",
+    description: "",
+    language: "",
+    url: "https://github.com/chiranjeevbitm/work-graph-skill",
+    stars: 0,
+    pushedAt: "2026-12-15T06:30:43Z",
+  },
+  {
+    name: "interior-walkthrough-skill",
+    description: "",
+    language: "",
+    url: "https://github.com/chiranjeevbitm/interior-walkthrough-skill",
+    stars: 0,
+    pushedAt: "2026-12-14T06:13:56Z",
+  },
+  {
+    name: "itm-hms-demo",
+    description: "",
+    language: "",
+    url: "https://github.com/chiranjeevbitm/itm-hms-demo",
+    stars: 0,
+    pushedAt: "2026-11-30T15:47:11Z",
+    page: "https://chiranjeevbitm.github.io/itm-hms-demo/",
+  },
+  {
+    name: "n8n-mcp-bridge",
+    description: "",
+    language: "",
+    url: "https://github.com/chiranjeevbitm/n8n-mcp-bridge",
+    stars: 0,
+    pushedAt: "2026-11-20T06:12:40Z",
   },
   {
     name: "agentic-job-search",
-    description:
-      "Multi-agent job search: LangGraph + FastAPI + React. Scrape jobs, score them against your resume with Azure OpenAI, generate cover letters.",
+    description: "Multi-agent job search: LangGraph + FastAPI + React. Scrape jobs, score them against your resume with Azure OpenAI, generate cover letters.",
     language: "JavaScript",
     url: "https://github.com/chiranjeevbitm/agentic-job-search",
     stars: 0,
     pushedAt: "2026-11-13T11:33:02Z",
   },
   {
-    name: "reel-studio",
-    description:
-      "Brief in, 9:16 explainer reel out: SVG scenes + HyperFrames render, edge-tts or your own cloned voice, a Sarvam/three.js news factory, and Claude Code slash commands.",
-    language: "Python",
-    url: "https://github.com/chiranjeevbitm/reel-studio",
-    stars: 0,
-    pushedAt: "2026-11-10T14:36:12Z",
-  },
-  {
     name: "hindi-english-doc-to-markdown",
-    description:
-      "Bilingual (Hindi + English) PDF / scanned-PDF / image / PPTX to Markdown pipeline with OCR fallback, quality scoring, CLI and web UI",
+    description: "Bilingual (Hindi + English) PDF / scanned-PDF / image / PPTX to Markdown pipeline with OCR fallback, quality scoring, CLI and web UI",
     language: "Python",
     url: "https://github.com/chiranjeevbitm/hindi-english-doc-to-markdown",
     stars: 0,
     pushedAt: "2026-11-09T08:21:40Z",
-  },
-  {
-    name: "DoctorAppointmentForm",
-    description: "A form-based application for scheduling and managing doctor appointments.",
-    language: "JavaScript",
-    url: "https://github.com/chiranjeevbitm/DoctorAppointmentForm",
-    stars: 0,
-    pushedAt: "2026-08-06T04:48:37Z",
   },
 ];
 

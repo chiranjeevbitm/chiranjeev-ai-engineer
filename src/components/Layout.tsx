@@ -4,6 +4,7 @@ import Navbar from "./Navbar";
 import ResumeModal from "./ResumeModal";
 import SceneLayer from "./SceneLayer";
 import CursorGlow from "./CursorGlow";
+import WorkProvider from "./work/WorkProvider";
 import { useMode } from "../context/ModeContext";
 
 export default function Layout() {
@@ -12,7 +13,7 @@ export default function Layout() {
   const { is3D } = useMode();
 
   return (
-    <>
+    <WorkProvider>
       {is3D && (
         <>
           <SceneLayer />
@@ -31,6 +32,6 @@ export default function Layout() {
         </main>
         <ResumeModal isOpen={resumeOpen} onClose={() => setResumeOpen(false)} />
       </div>
-    </>
+    </WorkProvider>
   );
 }

@@ -1,373 +1,344 @@
-// Backdrops for the home section: the multi-agent work described in the About
-// card, the impact numbers, education and certifications.
-// Floor is y = 0; everything fits inside a radius of about 1.7.
-import { useRef } from "react";
+// The home section: the multi-agent work described in the About card, the
+// impact numbers, education and certifications. Floor is y = 0; everything
+// fits inside a radius of about 1.7.
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { GEO, MOTION, clamp, smooth, smoothstep, useLive, useMats, type V3 } from "./kit";
-import { Ball, Box, Cone, Cyl, Limb, Part, Ring } from "./parts";
+import { MOTION, smooth, smoothstep, useLive, useMats, type V3 } from "./kit";
+import { Drum, Many, Obj, Rods, Slab, Turned, type Place, type Rod } from "./real";
+import { SANS, cached, paint, roundRect, tube, usePrint } from "./surfaces";
 
 const HALF_PI = Math.PI / 2;
 const TAU = Math.PI * 2;
 
-// ---- About: an orchestrator routing work to the agents around it -----------
-const AGENT_COUNT = 6;
-const HUB: V3 = [0, 1.42, 0];
-const AGENTS = Array.from({ length: AGENT_COUNT }, (_, i) => {
-  const a = (i / AGENT_COUNT) * TAU;
-  return { a, p: [Math.cos(a) * 1.22, 1.42 + (i % 2 ? 0.4 : -0.32), Math.sin(a) * 1.22] as V3 };
+// ---- About: a hub with six agent units wired to it -------------------------
+const AGENTS = ["Planner", "Retriever", "SQL", "Reviewer", "Email", "Reporter"].map((name, i) => {
+  const a = (i / 6) * TAU;
+  const p: V3 = [Math.cos(a) * 1.24, 0, Math.sin(a) * 1.16];
+  // Each cable leaves the foot of the hub, sags onto the floor and climbs into its unit.
+  const cable: V3[] = [
+    [Math.cos(a) * 0.3, 0.07, Math.sin(a) * 0.3],
+    [Math.cos(a + 0.1) * 0.52, 0.016, Math.sin(a + 0.1) * 0.52],
+    [Math.cos(a - 0.08) * 0.82, 0.016, Math.sin(a - 0.08) * 0.8],
+    [p[0] * 0.88, 0.05, p[2] * 0.88],
+  ];
+  return { name, p, turn: -p[0] * 0.18, cable };
 });
-const FEEDS: V3[] = [
-  [-1.0, 0.24, 0.72],
-  [1.0, 0.5, 0.72],
-];
+
+function agentScreen(name: string, i: number) {
+  return paint(256, 208, (g, w, h) => {
+    g.fillStyle = "#0d1420";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#e8eef6";
+    g.font = `600 34px ${SANS}`;
+    g.fillText(name, 22, 52);
+    g.fillStyle = "#5fd08a";
+    g.beginPath();
+    g.arc(228, 41, 7, 0, TAU);
+    g.fill();
+    for (let k = 0; k < 4; k++) {
+      g.fillStyle = "#223047";
+      roundRect(g, 22, 82 + k * 28, 212, 12, 6);
+      g.fill();
+      g.fillStyle = k === i % 4 ? "#6ea8ff" : "#4a6288";
+      roundRect(g, 22, 82 + k * 28, 60 + ((i * 53 + k * 71) % 140), 12, 6);
+      g.fill();
+    }
+  });
+}
 
 export function Agents() {
   const m = useMats();
   const root = useRef<THREE.Group>(null);
-  const orbit = useRef<THREE.Group>(null);
-  const core = useRef<THREE.Mesh>(null);
-  const cage = useRef<THREE.Mesh>(null);
   const packets = useRef<THREE.Group>(null);
-  const feeds = useRef<THREE.Group>(null);
+  const halo = useRef<THREE.Mesh>(null);
+  const screens = useMemo(() => AGENTS.map((a, i) => new THREE.MeshBasicMaterial({ map: agentScreen(a.name, i), toneMapped: false })), []);
+  useEffect(
+    () => () =>
+      screens.forEach((s) => {
+        s.map?.dispose();
+        s.dispose();
+      }),
+    [screens],
+  );
+  const curves = useMemo(() => AGENTS.map((a) => new THREE.CatmullRomCurve3(a.cable.map((v) => new THREE.Vector3(...v)))), []);
 
   useLive(root, (t) => {
-    // The ring of agents turns as you read further into the card.
-    orbit.current!.rotation.y = t * 0.22 * MOTION + smooth.progress * 2.4;
-    core.current!.rotation.set(t * 0.5, t * 0.8, 0);
-    core.current!.scale.setScalar(0.5 + Math.sin(t * 2.4) * 0.035 * MOTION);
-    cage.current!.rotation.set(0, -t * 0.3, t * 0.2);
-
-    // Tasks go out along each spoke and results come back.
+    // Work goes out along each cable, and the answer comes back.
     packets.current!.children.forEach((p, i) => {
-      const f0 = (t * 0.5 * MOTION + i * 0.29) % 1;
-      const f = i % 2 ? 1 - f0 : f0;
-      const to = AGENTS[i % AGENT_COUNT].p;
-      p.position.set(HUB[0] + (to[0] - HUB[0]) * f, HUB[1] + (to[1] - HUB[1]) * f, HUB[2] + (to[2] - HUB[2]) * f);
+      const beat = (t * 0.32 * MOTION + i * 0.173) % 1;
+      const f = beat < 0.5 ? beat * 2 : 2 - beat * 2;
+      curves[i].getPoint(f * f * (3 - 2 * f), p.position);
+      p.position.y += 0.012;
     });
-
-    // Retrieved context lifts from the document stack and the data store.
-    feeds.current!.children.forEach((p, i) => {
-      const from = FEEDS[i % FEEDS.length];
-      const f = (t * 0.42 * MOTION + i * 0.25) % 1;
-      const g = 1 - f;
-      p.position.set(
-        g * g * from[0] + 2 * g * f * from[0] * 0.5 + f * f * HUB[0],
-        g * g * from[1] + 2 * g * f * 1.5 + f * f * (HUB[1] - 0.3),
-        g * g * from[2] + 2 * g * f * from[2] * 0.6 + f * f * HUB[2],
-      );
-      p.scale.setScalar(0.07 * Math.sin(f * Math.PI) + 0.02);
-    });
+    halo.current!.scale.setScalar(1 + Math.sin(t * 1.6) * 0.012 * MOTION);
   });
 
   return (
-    <group ref={root}>
-      {/* plinth and the orchestrator core */}
-      <Cyl m={m.dark} p={[0, 0.06, 0]} s={[0.8, 0.12, 0.8]} />
-      <Cyl m={m.body} p={[0, 0.4, 0]} s={[0.3, 0.56, 0.3]} />
-      <Ring m={m.glow} p={[0, 0.13, 0]} s={0.42} />
-      <Limb m={m.glow} a={[0, 0.68, 0]} b={[0, 1.02, 0]} t={0.03} />
-      <mesh ref={core} geometry={GEO.ico1} material={m.glow} position={HUB} scale={0.5} />
-      <mesh ref={cage} geometry={GEO.ico1} material={m.wire} position={HUB} scale={0.84} />
+    <group ref={root} scale={1.06}>
+      {/* the orchestrator: a machined aluminium tower with a glass top */}
+      <Drum m={m.rubber} rad={0.33} h={0.05} />
+      <Turned m={m.alu} p={[0, 0.05, 0]} pts={[[0, 0], [0.3, 0], [0.315, 0.015], [0.315, 0.98], [0.3, 1.0], [0, 1.0]]} />
+      <Rods m={m.steel} list={GRILLE} />
+      <Drum m={m.black} p={[0, 1.05, 0]} rad={0.285} h={0.03} b={0.014} />
+      <mesh ref={halo} geometry={cached("halo", () => new THREE.TorusGeometry(0.2, 0.008, 12, 96))} material={m.glow} position={[0, 1.082, 0]} rotation={[HALF_PI, 0, 0]} />
 
-      <group ref={orbit}>
-        {AGENTS.map(({ a, p }, i) => (
-          <group key={i}>
-            <Limb m={m.sky} a={HUB} b={p} t={0.018} />
-            <group position={p} rotation={[0, HALF_PI - a, 0]}>
-              <Box m={m.body} s={[0.32, 0.28, 0.28]} />
-              <Box m={i % 3 === 0 ? m.core : m.glow} p={[0, 0.02, 0.145]} s={[0.22, 0.07, 0.01]} />
-              <Limb m={m.dark} a={[0, 0.14, 0]} b={[0, 0.26, 0]} t={0.02} />
-              <Ball m={i % 3 === 0 ? m.core : m.glow} p={[0, 0.28, 0]} s={0.06} />
-            </group>
+      {AGENTS.map((a, i) => (
+        <group key={a.name}>
+          <Obj g={tube(a.cable, 0.016)} m={m.rubber} />
+          <group position={a.p} rotation={[0, a.turn, 0]} scale={1.22}>
+            <Slab m={m.body} d={[0.46, 0.4, 0.3]} b={0.05} p={[0, 0.235, 0]} />
+            <Slab m={m.black} d={[0.4, 0.33, 0.03]} b={0.014} p={[0, 0.24, 0.142]} />
+            <mesh geometry={cached("agentScreen", () => new THREE.PlaneGeometry(0.36, 0.292))} material={screens[i]} position={[0, 0.24, 0.1585]} />
+            {[-0.15, 0.15].map((x) => (
+              <Drum key={x} m={m.rubber} rad={0.035} h={0.04} p={[x, 0, 0.05]} />
+            ))}
           </group>
-        ))}
-        <group ref={packets}>
-          {AGENTS.map((_, i) => (
-            <Ball key={i} m={i % 3 === 0 ? m.core : m.glow} s={0.08} />
-          ))}
         </group>
-        <Ring m={m.ring2} p={[0, 1.42, 0]} s={1.22} />
-      </group>
-
-      {/* knowledge the agents retrieve from: documents and a data store */}
-      <group position={[-1.0, 0, 0.72]} rotation={[0, 0.35, 0]}>
-        <Box m={m.body} p={[0, 0.03, 0]} s={[0.5, 0.05, 0.66]} r={[0, 0.12, 0]} />
-        <Box m={m.accC} p={[0, 0.09, 0]} s={[0.5, 0.05, 0.66]} r={[0, -0.1, 0]} />
-        <Box m={m.body} p={[0, 0.15, 0]} s={[0.5, 0.05, 0.66]} r={[0, 0.05, 0]} />
-        <Box m={m.glow} p={[-0.04, 0.18, -0.14]} s={[0.3, 0.008, 0.035]} r={[0, 0.05, 0]} />
-        <Box m={m.core} p={[-0.08, 0.18, 0]} s={[0.22, 0.008, 0.035]} r={[0, 0.05, 0]} />
-        <Box m={m.glow} p={[-0.02, 0.18, 0.14]} s={[0.34, 0.008, 0.035]} r={[0, 0.05, 0]} />
-      </group>
-      <group position={[1.0, 0, 0.72]}>
-        {[0.09, 0.27, 0.45].map((y) => (
-          <Cyl key={y} m={m.accB} p={[0, y, 0]} s={[0.5, 0.15, 0.5]} />
-        ))}
-        <Ring m={m.glow} p={[0, 0.18, 0]} s={0.252} />
-        <Ring m={m.glow} p={[0, 0.36, 0]} s={0.252} />
-      </group>
-      <group ref={feeds}>
-        {[0, 1, 2, 3].map((i) => (
-          <Box key={i} m={i % 2 ? m.core : m.glow} s={0.07} />
+      ))}
+      <group ref={packets}>
+        {AGENTS.map((a) => (
+          <mesh key={a.name} geometry={cached("packet", () => new THREE.SphereGeometry(0.026, 20, 14))} material={m.glow} />
         ))}
       </group>
     </group>
   );
 }
+const GRILLE: Rod[] = Array.from({ length: 56 }, (_, i) => {
+  const a = (i / 56) * TAU;
+  return [[Math.cos(a) * 0.314, 0.12, Math.sin(a) * 0.314], [Math.cos(a) * 0.314, 0.74, Math.sin(a) * 0.314], 0.009];
+});
 
-// ---- Impact by the numbers: a chart that grows as you scroll ---------------
-const BARS = [0.5, 0.82, 1.12, 1.5, 2.0];
-const BAR_X = (i: number) => -0.95 + i * 0.4;
-const PAWNS: V3[] = [
-  [-1.1, 0, 0.85],
-  [-0.82, 0, 0.98],
-  [-0.56, 0, 0.82],
-  [-0.96, 0, 1.18],
-  [-0.66, 0, 1.2],
-];
+// ---- Impact: five measuring tubes that fill as you read --------------------
+const LEVELS = [0.42, 0.66, 0.95, 1.28, 1.62];
+const TUBE_X = (i: number) => -1.04 + i * 0.52;
+const TICKS: Rod[] = LEVELS.flatMap((_, i) =>
+  Array.from({ length: 8 }, (_, k): Rod => {
+    const y = 0.36 + k * 0.2;
+    return [[TUBE_X(i) - (k % 2 ? 0.035 : 0.06), y, 0.196], [TUBE_X(i) + (k % 2 ? 0.035 : 0.06), y, 0.196], 0.007];
+  }),
+);
 
 export function Impact() {
   const m = useMats();
   const root = useRef<THREE.Group>(null);
-  const bars = useRef<THREE.Group>(null);
+  const fills = useRef<THREE.Group>(null);
   const caps = useRef<THREE.Group>(null);
-  const trend = useRef<THREE.Group>(null);
-  const coin = useRef<THREE.Group>(null);
-  const pawns = useRef<THREE.Group>(null);
 
   useLive(root, (t) => {
-    const reveal = smooth.progress * 1.7 + 0.15;
-    bars.current!.children.forEach((bar, i) => {
-      const k = smoothstep(reveal - i * 0.13, 0, 0.7);
-      const h = Math.max(0.1, BARS[i] * k) * (1 + Math.sin(t * 1.6 + i) * 0.015 * MOTION);
+    const reveal = smooth.progress * 1.7 + 0.2;
+    fills.current!.children.forEach((bar, i) => {
+      const h = Math.max(0.05, LEVELS[i] * smoothstep(reveal - i * 0.12, 0, 0.75));
       bar.scale.y = h;
-      caps.current!.children[i].position.y = h + 0.025;
-    });
-    const grown = smoothstep(reveal, 0.75, 1.25);
-    trend.current!.scale.setScalar(Math.max(0.001, grown));
-    coin.current!.rotation.y = t * 1.6 * MOTION;
-    coin.current!.position.y = 0.72 + Math.sin(t * 1.3) * 0.05 * MOTION;
-    pawns.current!.children.forEach((p, i) => {
-      p.position.y = Math.max(0, Math.sin(t * 2.2 - i * 0.7)) * 0.06 * MOTION;
+      // The surface of the liquid moves very slightly.
+      const cap = caps.current!.children[i];
+      cap.position.y = 0.2 + h;
+      cap.rotation.x = Math.sin(t * 1.3 + i) * 0.02 * MOTION;
     });
   });
 
   return (
     <group ref={root}>
-      <Box m={m.dark} p={[-0.15, 0.03, -0.25]} s={[2.3, 0.06, 0.62]} />
-      <group ref={bars}>
-        {BARS.map((_, i) => (
-          <group key={i} position={[BAR_X(i), 0.06, -0.25]}>
-            <Box m={i === BARS.length - 1 ? m.accA : m.accB} p={[0, 0.5, 0]} s={[0.28, 1, 0.28]} />
-          </group>
+      <Slab m={m.walnut} d={[2.75, 0.14, 0.72]} b={0.03} p={[0, 0.07, 0]} />
+      <group ref={fills}>
+        {LEVELS.map((_, i) => (
+          <mesh key={i} geometry={cached("fill", () => new THREE.CylinderGeometry(0.158, 0.158, 1, 48).translate(0, 0.5, 0))} material={i === 4 ? m.accA : m.accB} position={[TUBE_X(i), 0.2, 0]} castShadow />
         ))}
       </group>
-      <group ref={caps} position={[0, 0.06, -0.25]}>
-        {BARS.map((_, i) => (
-          <Box key={i} m={m.glow} p={[BAR_X(i), 0, 0]} s={[0.29, 0.05, 0.29]} />
+      <group ref={caps}>
+        {LEVELS.map((_, i) => (
+          <mesh key={i} geometry={cached("fillTop", () => new THREE.CylinderGeometry(0.158, 0.158, 0.006, 48))} material={m.glow} position={[TUBE_X(i), 0.3, 0]} />
         ))}
       </group>
-
-      {/* the trend line appears once the bars are up */}
-      <group position={[BAR_X(0), BARS[0] + 0.42, -0.25]}>
-        <group ref={trend}>
-          {BARS.slice(1).map((h, i) => (
-            <Limb
-              key={i}
-              m={m.gold}
-              a={[i * 0.4, BARS[i] - BARS[0], 0]}
-              b={[(i + 1) * 0.4, h - BARS[0], 0]}
-              t={0.035}
-            />
-          ))}
-          <Cone m={m.gold} p={[1.68, BARS[4] - BARS[0] + 0.1, 0]} s={[0.16, 0.24, 0.16]} r={[0, 0, -0.67]} />
-          {BARS.map((h, i) => (
-            <Ball key={i} m={m.gold} p={[i * 0.4, h - BARS[0], 0]} s={0.08} />
-          ))}
+      {LEVELS.map((_, i) => (
+        <group key={i} position={[TUBE_X(i), 0, 0]}>
+          <Drum m={m.alu} rad={0.205} h={0.07} p={[0, 0.135, 0]} />
+          <mesh geometry={cached("glassTube", () => new THREE.CylinderGeometry(0.185, 0.185, 1.78, 56, 1, true))} material={m.clear} position={[0, 1.08, 0]} />
+          <Drum m={m.alu} rad={0.205} h={0.06} p={[0, 1.96, 0]} />
         </group>
-      </group>
-
-      {/* pipeline value */}
-      <group position={[1.0, 0, 0.85]}>
-        {[0.035, 0.105, 0.175].map((y, i) => (
-          <Cyl key={y} m={m.gold} p={[i * 0.02, y, i * 0.015]} s={[0.4, 0.06, 0.4]} />
-        ))}
-        <group ref={coin} position={[0, 0.72, 0]}>
-          <Cyl m={m.gold} s={[0.46, 0.05, 0.46]} r={[HALF_PI, 0, 0]} />
-          <Ring m={m.glow} p={[0, 0, 0.028]} s={0.16} r={[0, 0, 0]} />
-          <Ring m={m.glow} p={[0, 0, -0.028]} s={0.16} r={[0, 0, 0]} />
-        </group>
-      </group>
-
-      {/* the practitioners trained */}
-      <group ref={pawns}>
-        {PAWNS.map((p, i) => (
-          <group key={i} position={p}>
-            <Cone m={i % 2 ? m.accC : m.accA} p={[0, 0.15, 0]} s={[0.17, 0.3, 0.17]} />
-            <Ball m={m.body} p={[0, 0.36, 0]} s={0.13} />
-          </group>
-        ))}
-      </group>
+      ))}
+      <Rods m={m.body} list={TICKS} />
     </group>
   );
 }
 
-// ---- Education: a campus front, books, and a cap that lifts off ------------
-const COLUMNS = [-0.54, -0.18, 0.18, 0.54];
+// ---- Education: a stone college front, books and a mortarboard -------------
+const COLUMN: [number, number][] = [[0, 0], [0.115, 0], [0.115, 0.03], [0.09, 0.05], [0.1, 0.075], [0.08, 0.1], [0.078, 0.4], [0.066, 1.02], [0.075, 1.04], [0.068, 1.06], [0.1, 1.11], [0.1, 1.14], [0, 1.14]];
+
+function pediment(w: number, h: number, depth: number) {
+  return cached(`ped${w}|${h}|${depth}`, () => {
+    const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]);
+    return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 });
+  });
+}
+
+function Book({ d, m, page, p, r }: { d: V3; m: THREE.Material; page: THREE.Material; p: V3; r: number }) {
+  const [w, h, l] = d;
+  return (
+    <group position={p} rotation={[0, r, 0]}>
+      <Slab m={m} d={[w, 0.016, l]} b={0.006} p={[0, 0.008, 0]} />
+      <Slab m={m} d={[w, 0.016, l]} b={0.006} p={[0, h - 0.008, 0]} />
+      <Slab m={m} d={[0.018, h, l]} b={0.008} p={[-w / 2 + 0.009, h / 2, 0]} />
+      <Slab m={page} d={[w - 0.045, h - 0.032, l - 0.04]} b={0.004} p={[0.004, h / 2, 0]} />
+    </group>
+  );
+}
 
 export function Education() {
   const m = useMats();
   const root = useRef<THREE.Group>(null);
   const cap = useRef<THREE.Group>(null);
   const tassel = useRef<THREE.Group>(null);
-  const sparks = useRef<THREE.Group>(null);
 
   useLive(root, (t) => {
-    // The cap is tossed higher the further you read.
-    const lift = smoothstep(smooth.progress, 0.15, 0.9);
-    const c = cap.current!;
-    c.position.y = 0.66 + lift * 0.85 + Math.sin(t * 1.5) * 0.04 * MOTION;
-    c.rotation.y = t * 0.5 * MOTION + lift * 2.2;
-    c.rotation.z = Math.sin(t * 1.1) * 0.08 * MOTION + lift * 0.18;
-    tassel.current!.rotation.z = Math.sin(t * 2.3) * 0.3 * MOTION;
-    sparks.current!.rotation.y = -t * 0.6 * MOTION;
-    sparks.current!.position.y = c.position.y + 0.05;
+    // The cap lifts a little off the books as you read, and settles again.
+    const lift = smoothstep(smooth.progress, 0.2, 0.8) * 0.16;
+    cap.current!.position.y = 0.435 + lift;
+    cap.current!.rotation.y = 0.5 + lift * 2.4;
+    tassel.current!.rotation.x = Math.sin(t * 1.4) * 0.07 * MOTION;
   });
 
   return (
     <group ref={root}>
-      {/* campus front */}
-      <group position={[0.1, 0, -0.75]}>
-        <Box m={m.body} p={[0, 0.05, 0]} s={[1.9, 0.1, 0.62]} />
-        <Box m={m.body} p={[0, 0.14, 0.02]} s={[1.66, 0.08, 0.5]} />
-        {COLUMNS.map((x) => (
-          <group key={x}>
-            <Cyl m={m.body} p={[x, 0.72, 0.1]} s={[0.15, 1.08, 0.15]} />
-            <Box m={m.dark} p={[x, 0.2, 0.1]} s={[0.2, 0.05, 0.2]} />
-            <Box m={m.dark} p={[x, 1.27, 0.1]} s={[0.2, 0.05, 0.2]} />
+      <group position={[0.12, 0, -0.62]}>
+        {[0, 1, 2].map((i) => (
+          <Slab key={i} m={m.stone} d={[2.3 - i * 0.14, 0.07, 1.1 - i * 0.16]} b={0.01} p={[0, 0.035 + i * 0.07, 0.04 - i * 0.02]} />
+        ))}
+        {/* hall behind the columns */}
+        <Slab m={m.stone} d={[1.84, 1.2, 0.42]} b={0.008} p={[0, 0.8, -0.24]} />
+        <Slab m={m.walnut} d={[0.36, 0.78, 0.03]} b={0.006} p={[0, 0.6, -0.025]} />
+        <Rods m={m.gold} list={[[[-0.03, 0.52, 0.01], [-0.03, 0.66, 0.01], 0.014], [[0.03, 0.52, 0.01], [0.03, 0.66, 0.01], 0.014]]} />
+        {[-0.62, 0.62].map((x) => (
+          <group key={x} position={[x, 0.78, -0.028]}>
+            <Slab m={m.body} d={[0.27, 0.62, 0.02]} b={0.004} />
+            <Slab m={m.black} d={[0.22, 0.57, 0.024]} b={0.004} />
+            <Rods m={m.body} list={[[[0, -0.28, 0.014], [0, 0.28, 0.014], 0.014], [[-0.11, 0.06, 0.014], [0.11, 0.06, 0.014], 0.014]]} />
           </group>
         ))}
-        <Box m={m.dark} p={[0, 0.72, -0.14]} s={[1.4, 1.08, 0.06]} />
-        <Box m={m.glow} p={[0, 0.5, -0.1]} s={[0.3, 0.6, 0.02]} />
-        <Box m={m.body} p={[0, 1.36, 0.04]} s={[1.6, 0.12, 0.46]} />
-        <Part g={GEO.prism} m={m.accA} p={[0, 1.62, 0.04]} s={[1.84, 0.44, 0.52]} r={[-HALF_PI, 0, 0]} />
-        <Ball m={m.glow} p={[0, 1.6, 0.27]} s={0.14} />
+        {[-0.84, -0.32, 0.32, 0.84].map((x) => (
+          <Turned key={x} m={m.stone} pts={COLUMN} p={[x, 0.21, 0.26]} />
+        ))}
+        <Slab m={m.stone} d={[2.04, 0.13, 0.78]} b={0.008} p={[0, 1.415, -0.02]} />
+        <Slab m={m.stone} d={[2.14, 0.04, 0.86]} b={0.008} p={[0, 1.5, -0.02]} />
+        <Obj g={pediment(2.1, 0.42, 0.8)} m={m.stone} p={[0, 1.52, -0.42]} />
+        <Obj g={pediment(1.62, 0.29, 0.01)} m={m.body} p={[0, 1.565, 0.386]} />
       </group>
 
-      {/* three degrees, three books */}
-      <group position={[-0.5, 0, 0.55]} rotation={[0, 0.3, 0]}>
-        <Box m={m.accB} p={[0, 0.08, 0]} s={[0.72, 0.16, 0.54]} />
-        <Box m={m.body} p={[0.012, 0.08, 0.012]} s={[0.72, 0.11, 0.54]} />
-        <Box m={m.accA} p={[0.03, 0.24, 0]} s={[0.66, 0.16, 0.5]} r={[0, 0.2, 0]} />
-        <Box m={m.accC} p={[0, 0.4, 0.01]} s={[0.6, 0.16, 0.46]} r={[0, -0.14, 0]} />
-        <Box m={m.gold} p={[0, 0.4, 0.236]} s={[0.36, 0.03, 0.012]} r={[0, -0.14, 0]} />
-      </group>
-      <group ref={cap} position={[-0.5, 0.66, 0.55]}>
-        <Cyl m={m.dark} p={[0, 0.07, 0]} s={[0.46, 0.2, 0.46]} />
-        <Box m={m.dark} p={[0, 0.19, 0]} s={[0.84, 0.04, 0.84]} r={[0, Math.PI / 4, 0]} />
-        <Ball m={m.gold} p={[0, 0.22, 0]} s={0.07} />
-        <group ref={tassel} position={[0, 0.22, 0]}>
-          <Limb m={m.gold} a={[0, 0, 0]} b={[0.4, -0.02, 0]} t={0.018} />
-          <Limb m={m.gold} a={[0.4, -0.02, 0]} b={[0.4, -0.26, 0]} t={0.018} />
-          <Cyl m={m.gold} p={[0.4, -0.31, 0]} s={[0.05, 0.12, 0.05]} />
+      <group position={[-0.72, 0, 0.72]}>
+        <Book m={m.accB} page={m.paper} d={[0.74, 0.15, 0.52]} p={[0, 0, 0]} r={0.28} />
+        <Book m={m.walnut} page={m.paper} d={[0.68, 0.12, 0.48]} p={[0.02, 0.15, 0]} r={0.44} />
+        <Book m={m.accA} page={m.paper} d={[0.62, 0.15, 0.44]} p={[0, 0.27, 0]} r={0.2} />
+        <group ref={cap} position={[0, 0.435, 0]}>
+          <Turned m={m.rubber} pts={[[0.2, 0], [0.215, 0.005], [0.2, 0.13], [0, 0.14]]} />
+          <Slab m={m.rubber} d={[0.62, 0.018, 0.62]} b={0.006} p={[0, 0.145, 0]} />
+          <Drum m={m.gold} rad={0.022} h={0.016} b={0.006} p={[0, 0.154, 0]} />
+          <Obj g={tube([[0, 0.165, 0], [0.12, 0.162, 0.08], [0.25, 0.16, 0.17], [0.316, 0.15, 0.2]], 0.006)} m={m.gold} />
+          <group ref={tassel} position={[0.318, 0.15, 0.2]}>
+            <Rods m={m.gold} list={TASSEL} />
+          </group>
         </group>
       </group>
-      <group ref={sparks} position={[-0.5, 0.7, 0.55]}>
-        {[0, 1, 2].map((i) => (
-          <Part
-            key={i}
-            g={GEO.oct}
-            m={i === 1 ? m.core : m.glow}
-            p={[Math.cos((i / 3) * TAU) * 0.72, 0.16 + i * 0.07, Math.sin((i / 3) * TAU) * 0.72]}
-            s={0.1}
-          />
-        ))}
-      </group>
 
-      {/* diploma */}
-      <group position={[0.9, 0.09, 0.8]} rotation={[0, -0.5, 0]}>
-        <Cyl m={m.body} s={[0.17, 0.78, 0.17]} r={[0, 0, HALF_PI]} />
-        <Cyl m={m.accA} s={[0.185, 0.1, 0.185]} r={[0, 0, HALF_PI]} />
-        <Cyl m={m.gold} p={[0, 0.02, 0.1]} s={[0.12, 0.03, 0.12]} r={[HALF_PI, 0, 0]} />
+      {/* a rolled degree, tied with ribbon */}
+      <group position={[0.72, 0.065, 0.92]} rotation={[0, 0.35, HALF_PI]}>
+        <Turned m={m.paper} pts={[[0.03, -0.36], [0.062, -0.36], [0.064, 0], [0.062, 0.36], [0.03, 0.36], [0.03, -0.36]]} />
+        <Drum m={m.accA} rad={0.068} h={0.05} b={0.004} p={[0, -0.025, 0]} />
       </group>
     </group>
   );
 }
+const TASSEL: Rod[] = [
+  [[0, 0, 0], [0, -0.1, 0], 0.012],
+  ...Array.from({ length: 12 }, (_, i): Rod => {
+    const a = (i / 12) * TAU;
+    return [[Math.cos(a) * 0.006, -0.1, Math.sin(a) * 0.006], [Math.cos(a) * 0.016, -0.22, Math.sin(a) * 0.016], 0.006];
+  }),
+];
 
-// ---- Certifications: a medal, the certificate, and badges collected --------
-const BADGES = 7;
+// ---- Certifications: framed certificates on a sideboard --------------------
+function certificate(title: string[], issuer: string) {
+  return (g: CanvasRenderingContext2D, w: number, h: number) => {
+    g.fillStyle = "#fbf9f3";
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#b9a271";
+    g.lineWidth = w * 0.006;
+    g.strokeRect(w * 0.05, w * 0.05, w * 0.9, h - w * 0.1);
+    g.textAlign = "center";
+    g.fillStyle = "#6d6656";
+    g.font = `500 ${w * 0.042}px ${SANS}`;
+    g.fillText(issuer, w / 2, h * 0.26);
+    g.fillStyle = "#1d232c";
+    g.font = `650 ${w * 0.068}px ${SANS}`;
+    title.forEach((line, i) => g.fillText(line, w / 2, h * 0.42 + i * w * 0.085));
+    g.fillStyle = "#6d6656";
+    g.font = `400 ${w * 0.038}px ${SANS}`;
+    g.fillText("Chiranjeev Kumar", w / 2, h * 0.72);
+    g.fillStyle = "#b9a271";
+    g.beginPath();
+    g.arc(w / 2, h * 0.84, w * 0.035, 0, TAU);
+    g.fill();
+  };
+}
+
+function Frame({ d, art, m, frame, p, r }: { d: [number, number]; art: THREE.Material; m: THREE.Material; frame: THREE.Material; p: V3; r: V3 }) {
+  const [w, h] = d;
+  const t = 0.05;
+  return (
+    <group position={p} rotation={r}>
+      <group position={[0, h / 2, 0]}>
+        <Slab m={frame} d={[w, t, 0.05]} b={0.008} p={[0, h / 2 - t / 2, 0]} />
+        <Slab m={frame} d={[w, t, 0.05]} b={0.008} p={[0, -h / 2 + t / 2, 0]} />
+        <Slab m={frame} d={[t, h, 0.05]} b={0.008} p={[-w / 2 + t / 2, 0, 0]} />
+        <Slab m={frame} d={[t, h, 0.05]} b={0.008} p={[w / 2 - t / 2, 0, 0]} />
+        <mesh geometry={cached(`art${d}`, () => new THREE.PlaneGeometry(w - t, h - t))} material={art} position={[0, 0, 0.004]} receiveShadow />
+        <mesh geometry={cached(`art${d}`, () => new THREE.PlaneGeometry(w - t, h - t))} material={m} position={[0, 0, 0.016]} />
+      </group>
+    </group>
+  );
+}
+const LEGS: Rod[] = ([[-1.06, -0.2], [1.06, -0.2], [-1.06, 0.2], [1.06, 0.2]] as const).map(([x, z]) => [[x, 0.2, z], [x * 1.04, 0, z * 1.1], 0.045]);
 
 export function Certs() {
   const m = useMats();
   const root = useRef<THREE.Group>(null);
   const medal = useRef<THREE.Group>(null);
-  const star = useRef<THREE.Mesh>(null);
-  const badges = useRef<THREE.Group>(null);
+  const a = usePrint(640, 460, certificate(["Claude Certified", "Developer Associate"], "Anthropic"), 0.8);
+  const b = usePrint(420, 560, certificate(["NVIDIA Certified", "Professional", "Agentic AI"], "NVIDIA"), 0.8);
+  const c = usePrint(420, 560, certificate(["Master's in", "ML and AI"], "LJMU"), 0.8);
 
   useLive(root, (t) => {
-    medal.current!.rotation.y = Math.sin(t * 0.9) * 0.55 * MOTION;
-    medal.current!.rotation.z = Math.sin(t * 1.3) * 0.05 * MOTION;
-    star.current!.rotation.z = t * 0.8 * MOTION;
-
-    // Badges fall into orbit one by one as you move down the list.
-    const earned = clamp(smooth.progress * 1.5 + 0.25, 0, 1) * BADGES;
-    const b = badges.current!;
-    b.rotation.y = t * 0.3 * MOTION + smooth.progress * 1.6;
-    b.children.forEach((badge, i) => {
-      const k = smoothstep(earned - i, 0, 1);
-      badge.scale.setScalar(Math.max(0.001, k));
-      badge.position.y = 1.0 + (i % 3) * 0.34 + (1 - k) * 0.5 + Math.sin(t * 1.4 + i) * 0.04 * MOTION;
-      badge.rotation.y = t * 1.1 * MOTION + i;
-    });
+    medal.current!.rotation.y = Math.sin(t * 0.7) * 0.35 * MOTION;
   });
 
   return (
     <group ref={root}>
-      {/* certificate on an easel */}
-      <group position={[-0.35, 0, -0.6]} rotation={[0, 0.25, 0]}>
-        <Limb m={m.dark} a={[-0.5, 0, 0.12]} b={[-0.3, 1.9, -0.1]} t={0.045} square />
-        <Limb m={m.dark} a={[0.5, 0, 0.12]} b={[0.3, 1.9, -0.1]} t={0.045} square />
-        <Limb m={m.dark} a={[0, 0, -0.5]} b={[0, 1.8, -0.12]} t={0.045} square />
-        <Box m={m.dark} p={[0, 0.62, 0.08]} s={[1.2, 0.05, 0.1]} />
-        <group position={[0, 1.18, 0.04]} rotation={[-0.11, 0, 0]}>
-          <Box m={m.gold} s={[1.36, 1.02, 0.03]} />
-          <Box m={m.body} p={[0, 0, 0.012]} s={[1.24, 0.9, 0.02]} />
-          <Box m={m.accA} p={[0, 0.28, 0.026]} s={[0.66, 0.07, 0.006]} />
-          {[0.1, 0, -0.1].map((y, i) => (
-            <Box key={y} m={m.dark} p={[0, y, 0.026]} s={[0.92 - i * 0.14, 0.028, 0.006]} />
-          ))}
-          <Box m={m.dark} p={[-0.28, -0.3, 0.026]} s={[0.36, 0.02, 0.006]} />
-          <Cyl m={m.gold} p={[0.36, -0.26, 0.03]} s={[0.22, 0.03, 0.22]} r={[HALF_PI, 0, 0]} />
-          <Part g={GEO.oct} m={m.glow} p={[0.36, -0.26, 0.05]} s={[0.1, 0.1, 0.02]} />
-        </group>
-      </group>
-
-      {/* medal */}
-      <group position={[0.75, 1.9, 0.45]}>
-        <group ref={medal}>
-          <Limb m={m.accA} a={[-0.2, 0.42, 0]} b={[-0.04, -0.12, 0]} t={0.15} square />
-          <Limb m={m.accB} a={[0.2, 0.42, 0]} b={[0.04, -0.12, 0]} t={0.15} square />
-          <group position={[0, -0.52, 0]}>
-            <Part g={GEO.hex} m={m.gold} s={[0.86, 0.07, 0.86]} r={[HALF_PI, 0, 0]} />
-            <Cyl m={m.accA} s={[0.62, 0.09, 0.62]} r={[HALF_PI, 0, 0]} />
-            <mesh ref={star} geometry={GEO.oct} material={m.glow} scale={[0.34, 0.34, 0.14]} />
+      {/* sideboard */}
+      <group position={[0, 0, -0.1]}>
+        <Slab m={m.oak} d={[2.5, 0.05, 0.62]} b={0.012} p={[0, 0.725, 0]} />
+        <Slab m={m.oak} d={[2.44, 0.48, 0.56]} b={0.012} p={[0, 0.45, 0]} />
+        {[-0.81, 0, 0.81].map((x) => (
+          <group key={x}>
+            <Slab m={m.oak} d={[0.79, 0.44, 0.02]} b={0.006} p={[x, 0.45, 0.287]} />
+            <Slab m={m.steel} d={[0.2, 0.014, 0.02]} b={0.005} p={[x, 0.6, 0.305]} />
+          </group>
+        ))}
+        <Rods m={m.steel} list={LEGS} />
+        <Frame d={[1.12, 0.82]} art={a} m={m.clear} frame={m.walnut} p={[-0.12, 0.75, -0.14]} r={[-0.1, 0.03, 0]} />
+        <Frame d={[0.5, 0.66]} art={b} m={m.clear} frame={m.steel} p={[-0.92, 0.75, 0.02]} r={[-0.12, 0.16, 0]} />
+        <Frame d={[0.5, 0.66]} art={c} m={m.clear} frame={m.steel} p={[0.82, 0.75, -0.02]} r={[-0.12, -0.14, 0]} />
+        {/* medal on a stand */}
+        <group position={[0.42, 0.75, 0.2]}>
+          <Drum m={m.walnut} rad={0.1} h={0.03} />
+          <Obj g={tube([[0, 0.02, -0.04], [0, 0.26, -0.045], [0, 0.33, 0], [0, 0.31, 0.02]], 0.008)} m={m.alu} />
+          <group ref={medal} position={[0, 0.17, 0.02]}>
+            <Slab m={m.accA} d={[0.05, 0.13, 0.008]} b={0.002} p={[0, 0.085, 0]} />
+            <group rotation={[HALF_PI, 0, 0]}>
+              <Turned m={m.gold} p={[0, -0.01, 0]} pts={[[0, 0], [0.078, 0], [0.084, 0.008], [0.084, 0.016], [0.072, 0.02], [0.066, 0.014], [0, 0.014]]} />
+            </group>
           </group>
         </group>
       </group>
-
-      {/* the collection */}
-      <group ref={badges}>
-        {Array.from({ length: BADGES }, (_, i) => {
-          const a = (i / BADGES) * TAU;
-          const mat = [m.accB, m.gold, m.accA, m.accC][i % 4];
-          return (
-            <group key={i} position={[Math.cos(a) * 1.45, 1.0, Math.sin(a) * 1.45]}>
-              <Part g={GEO.hex} m={mat} s={[0.3, 0.05, 0.3]} r={[HALF_PI, 0, 0]} />
-              <Ball m={m.glow} s={[0.11, 0.11, 0.07]} />
-            </group>
-          );
-        })}
-      </group>
-      <Ring m={m.ring2} p={[0, 1.0, 0]} s={1.45} />
+      <Many g={cached("plinthDot", () => new THREE.CylinderGeometry(0.03, 0.03, 0.02, 24))} m={m.steel} list={FEET} />
     </group>
   );
 }
+const FEET: Place[] = LEGS.map(([, foot]) => ({ p: [foot[0], 0.01, foot[2] - 0.1] }));

@@ -1,14 +1,20 @@
-import { useState, useCallback, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Menu, X } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import ModeToggle from "./ModeToggle";
+import LiveButton from "./work/LiveButton";
+import { useWork } from "./work/WorkContext";
+import { PALETTES, useTheme } from "../context/ThemeContext";
+import { useMode } from "../context/ModeContext";
 import { scrollToSection as scrollPageToSection } from "../lib/scroll";
+import "./navbar.css";
 
 interface NavbarProps {
   onOpenResume: () => void;
   activeSection?: string;
 }
 
-const navLinks = [
+const LINKS = [
   { section: "home", label: "Home" },
   { section: "experience", label: "Experience" },
   { section: "healthcare", label: "Healthcare" },
@@ -16,131 +22,130 @@ const navLinks = [
   { section: "projects", label: "Projects" },
 ];
 
+// The Minimal page leads with the work.
+const MINIMAL_LINKS = ["home", "projects", "healthcare", "experience", "skills"].map((s) => LINKS.find((l) => l.section === s)!);
+
 export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { isMinimal } = useMode();
+  const { openLive } = useWork();
+  const { palette, setPalette } = useTheme();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const links = isMinimal ? MINIMAL_LINKS : LINKS;
 
-  // Track scroll for navbar appearance
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!bar.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [menuOpen]);
 
-  const scrollToSection = (section: string) => {
+  const goTo = (section: string) => {
     if (!scrollPageToSection(section)) window.location.hash = section;
-    setMobileOpen(false);
+    setMenuOpen(false);
   };
 
-  const isActive = useCallback(
-    (section: string) => activeSection === section,
-    [activeSection]
-  );
-
   return (
-    <header
-      className={`fixed top-0 w-full z-50 h-16 md:h-20 backdrop-blur-xl border-b transition-all duration-300 ${
-        scrolled
-          ? "bg-white/90 dark:bg-[#121212]/95 shadow-sm"
-          : "bg-white/70 dark:bg-[#121212]/90"
-      } border-gray-200/50 dark:border-[#121212]/80`}
-    >
-      <div className="flex justify-between items-center max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop h-full">
-        <button
-          onClick={() => scrollToSection("home")}
-          className="font-headline-lg text-headline-lg font-bold tracking-tighter text-[#0f172a] dark:text-[#e5e2e1] truncate max-w-[200px] sm:max-w-none"
-        >
-          Chiranjeev Kumar
+    <header ref={bar} className="site-nav">
+      <div className="site-nav-row">
+        <button type="button" className="nav-name" onClick={() => goTo("home")} aria-label="Chiranjeev Kumar, back to top">
+          <span className="nav-name-full">Chiranjeev Kumar</span>
+          <span className="nav-name-short" aria-hidden>
+            CK
+          </span>
         </button>
 
-        {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-1 xl:gap-gutter">
-          {navLinks.map((link) => (
-            <div key={link.section} className="relative flex flex-col items-center">
-              <button
-                onClick={() => scrollToSection(link.section)}
-                className={`px-3 py-2 font-label-caps text-label-caps rounded-lg transition-all duration-200 ${
-                  isActive(link.section)
-                    ? "text-primary dark:text-[#d0bcff] bg-primary/10 dark:bg-[#d0bcff]/10"
-                    : "text-[#334155] hover:text-primary dark:text-[#cbc3d7] dark:hover:text-[#d0bcff]"
-                }`}
-              >
-                {link.label}
-              </button>
-            </div>
+        <nav className="nav-links" aria-label="Sections">
+          {links.map((l) => (
+            <button
+              key={l.section}
+              type="button"
+              className="nav-link"
+              aria-current={activeSection === l.section ? "true" : undefined}
+              onClick={() => goTo(l.section)}
+            >
+              {l.label}
+            </button>
           ))}
+        </nav>
+
+        <div className="nav-tools">
+          <LiveButton className="nav-live" />
+          <button type="button" className="nav-live-icon" onClick={openLive} aria-label="Live work: pages and recent projects" aria-haspopup="dialog">
+            <i className="live-dot live-dot-pulse" aria-hidden />
+            Live
+          </button>
           <ModeToggle />
-          <ThemeToggle />
+          <div className="nav-theme">
+            <ThemeToggle />
+          </div>
+          <button type="button" className="nav-resume" onClick={onOpenResume}>
+            Resume
+          </button>
           <button
-            onClick={onOpenResume}
-            className="ml-2 px-5 py-2 font-label-caps text-label-caps rounded-xl transition-all active:scale-95 bg-primary text-white shadow-lg shadow-primary/20 dark:bg-[#d0bcff] dark:text-[#3c0091] dark:shadow-lg dark:shadow-[#d0bcff]/20"
+            ref={menuButton}
+            type="button"
+            className="nav-menu-button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-expanded={menuOpen}
+            aria-controls="nav-menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+          >
+            {menuOpen ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
+          </button>
+        </div>
+      </div>
+
+      {menuOpen && (
+        <div id="nav-menu" className="nav-menu">
+          {links.map((l) => (
+            <button
+              key={l.section}
+              type="button"
+              className="nav-menu-link"
+              aria-current={activeSection === l.section ? "true" : undefined}
+              onClick={() => goTo(l.section)}
+            >
+              {l.label}
+            </button>
+          ))}
+          <div className="nav-swatches" role="radiogroup" aria-label="Colour theme">
+            {PALETTES.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={p.id === palette}
+                aria-label={p.label}
+                onClick={() => setPalette(p.id)}
+                style={{ background: `linear-gradient(135deg, ${p.swatch[0]} 55%, ${p.swatch[1]} 55%)` }}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="nav-resume nav-resume-wide"
+            onClick={() => {
+              setMenuOpen(false);
+              onOpenResume();
+            }}
           >
             Resume
           </button>
-        </nav>
-
-        {/* Mobile hamburger button */}
-        <div className="flex items-center gap-2 lg:hidden">
-          <ModeToggle />
-          <ThemeToggle />
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="flex items-center justify-center w-10 h-10 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          >
-            <div className="relative w-5 h-4">
-              <span
-                className={`absolute left-0 block w-full h-[2px] bg-[#0ea5e9] dark:bg-[#d0bcff] rounded-full transition-all duration-300 ${
-                  mobileOpen ? "top-1/2 -translate-y-1/2 rotate-45" : "top-0"
-                }`}
-              />
-              <span
-                className={`absolute left-0 top-1/2 -translate-y-1/2 block w-full h-[2px] bg-[#0ea5e9] dark:bg-[#d0bcff] rounded-full transition-all duration-300 ${
-                  mobileOpen ? "opacity-0" : "opacity-100"
-                }`}
-              />
-              <span
-                className={`absolute left-0 block w-full h-[2px] bg-[#0ea5e9] dark:bg-[#d0bcff] rounded-full transition-all duration-300 ${
-                  mobileOpen ? "top-1/2 -translate-y-1/2 -rotate-45" : "bottom-0"
-                }`}
-              />
-            </div>
-          </button>
         </div>
-      </div>
-
-      {/* Mobile dropdown with slide animation */}
-      <div
-        className={`lg:hidden overflow-hidden transition-all duration-300 ease-in-out ${
-          mobileOpen ? "max-h-[32rem] opacity-100" : "max-h-0 opacity-0"
-        }`}
-      >
-        <div className="backdrop-blur-xl border-t bg-white/95 border-gray-200 dark:bg-[#121212]/95 dark:border-[#121212]/80">
-          <div className="px-margin-mobile py-4 space-y-1">
-            {navLinks.map((link) => (
-              <button
-                key={link.section}
-                onClick={() => scrollToSection(link.section)}
-                className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl font-label-caps text-label-caps transition-colors ${
-                  isActive(link.section)
-                    ? "text-primary dark:text-[#d0bcff] bg-primary/10 dark:bg-[#d0bcff]/10"
-                    : "text-[#334155] dark:text-[#cbc3d7] hover:bg-black/5 dark:hover:bg-white/5"
-                }`}
-              >
-                {link.label}
-              </button>
-            ))}
-            <div className="pt-2">
-              <button
-                onClick={() => { setMobileOpen(false); onOpenResume(); }}
-                className="block text-center w-full px-6 py-3 bg-primary text-white font-label-caps text-label-caps rounded-xl dark:bg-[#d0bcff] dark:text-[#3c0091]"
-              >
-                Resume
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      )}
     </header>
   );
 }

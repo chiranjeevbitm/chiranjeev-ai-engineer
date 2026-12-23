@@ -1,453 +1,462 @@
-// Backdrops for the Experience timeline: one small diorama per role.
-// Floor is y = 0; everything fits inside a radius of about 1.7.
-import { useLayoutEffect, useMemo, useRef } from "react";
+// The Experience timeline: one scene per role. Floor is y = 0; everything fits
+// inside a radius of about 1.7.
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { GEO, MOTION, seeded, smooth, useColors, useLive, useMats, type V3 } from "./kit";
-import { Badge, Ball, Box, Cone, Cyl, Limb, Ring } from "./parts";
+import { MOTION, REDUCED, seeded, useColors, useLive, useMats, type V3 } from "./kit";
+import { stage } from "./input";
+import DeskScene from "./desk/DeskScene";
+import { Drum, Many, Obj, Rods, Slab, type Place, type Rod } from "./real";
+import { SANS, cached, paint, roundRect, tube, usePrint } from "./surfaces";
 
 const HALF_PI = Math.PI / 2;
-const dummy = new THREE.Object3D();
-// Instance colours are allocated at mount, so the shader variant that reads
-// them is part of the warm-up compile and never built mid-scroll.
-const UNLIT = new THREE.Color(0x000000);
+const TAU = Math.PI * 2;
 
-// ---- Deloitte: an office tower, and a consultant at a laptop ---------------
-const WIN_COLS = 4;
-const WIN_ROWS = 8;
-const WIN_COUNT = WIN_COLS * WIN_ROWS * 2;
-const WIN_SEED = (() => {
-  const r = seeded(11);
-  return Array.from({ length: WIN_COUNT }, () => r());
-})();
-const CODE_LINES = [0.26, 0.18, 0.3, 0.14, 0.22];
-
-export function Office() {
-  const m = useMats();
+// ---- Deloitte: the developer at work, the office behind -------------------
+export function Office({ onReady }: { onReady: () => void }) {
   const c = useColors();
-  const root = useRef<THREE.Group>(null);
-  const windows = useRef<THREE.InstancedMesh>(null);
-  const handL = useRef<THREE.Mesh>(null);
-  const handR = useRef<THREE.Mesh>(null);
-  const head = useRef<THREE.Group>(null);
-  const code = useRef<THREE.Group>(null);
-  const helpers = useRef<THREE.Group>(null);
-  const beacon = useRef<THREE.Mesh>(null);
-  const litStep = useRef(-1);
-  const tones = useMemo(() => ({ on: new THREE.Color(c.glow), warm: new THREE.Color(c.ring2), off: new THREE.Color(c.screen) }), [c]);
-
-  // Two glass faces of the tower: one draw call for all 64 windows.
-  useLayoutEffect(() => {
-    const im = windows.current!;
-    let i = 0;
-    for (let face = 0; face < 2; face++) {
-      for (let row = 0; row < WIN_ROWS; row++) {
-        for (let col = 0; col < WIN_COLS; col++) {
-          const u = (col - (WIN_COLS - 1) / 2) * 0.19;
-          const y = 0.46 + row * 0.225;
-          if (face === 0) {
-            dummy.position.set(u, y, 0.436);
-            dummy.rotation.set(0, 0, 0);
-          } else {
-            dummy.position.set(0.436, y, -u);
-            dummy.rotation.set(0, HALF_PI, 0);
-          }
-          dummy.scale.set(0.13, 0.15, 1);
-          dummy.updateMatrix();
-          im.setColorAt(i, UNLIT);
-          im.setMatrixAt(i++, dummy.matrix);
-        }
-      }
-    }
-    im.instanceMatrix.needsUpdate = true;
-  }, []);
-
-  useLayoutEffect(() => {
-    litStep.current = -1; // repaint the windows after a palette change
-  }, [tones]);
-
-  useLive(root, (t) => {
-    // More of the office lights up the further you read into the role.
-    const step = Math.round(smooth.progress * 14);
-    if (step !== litStep.current) {
-      litStep.current = step;
-      const share = 0.3 + (step / 14) * 0.7;
-      const im = windows.current!;
-      for (let i = 0; i < WIN_COUNT; i++) {
-        const lit = WIN_SEED[i] < share;
-        im.setColorAt(i, lit ? (WIN_SEED[i] < 0.12 ? tones.warm : tones.on) : tones.off);
-      }
-      im.instanceColor!.needsUpdate = true;
-    }
-
-    // Typing.
-    handL.current!.position.y = 0.685 + Math.abs(Math.sin(t * 11)) * 0.014 * MOTION;
-    handR.current!.position.y = 0.685 + Math.abs(Math.sin(t * 11 + 1.3)) * 0.014 * MOTION;
-    head.current!.rotation.x = Math.sin(t * 0.7) * 0.05 * MOTION;
-    head.current!.rotation.y = Math.sin(t * 0.45) * 0.12 * MOTION;
-
-    // Lines of code write themselves onto the laptop screen.
-    const cycle = (t * 0.32) % 1;
-    code.current!.children.forEach((line, i) => {
-      const k = THREE.MathUtils.clamp(cycle * (CODE_LINES.length + 2) - i, 0.02, 1);
-      const w = CODE_LINES[i] * k;
-      line.scale.x = w;
-      line.position.x = -0.165 + w / 2;
-    });
-
-    helpers.current!.rotation.y = t * 0.9 * MOTION;
-    helpers.current!.position.y = 1.36 + Math.sin(t * 1.4) * 0.03 * MOTION;
-    beacon.current!.scale.setScalar(0.07 + (Math.sin(t * 4) > 0.6 ? 0.04 : 0));
-  });
-
   return (
-    <group ref={root}>
-      {/* tower */}
-      <group position={[-0.85, 0, -0.55]}>
-        <Box m={m.dark} p={[0, 1.1, 0]} s={[0.86, 2.2, 0.86]} />
-        <Box m={m.body} p={[0, 2.23, 0]} s={[0.94, 0.06, 0.94]} />
-        <Box m={m.body} p={[0, 0.03, 0]} s={[1.0, 0.06, 1.0]} />
-        <Box m={m.glow} p={[0, 0.18, 0.436]} s={[0.22, 0.26, 0.01]} />
-        <instancedMesh ref={windows} args={[GEO.plane, m.lamp, WIN_COUNT]} />
-        <Limb m={m.body} a={[0.28, 2.26, -0.26]} b={[0.28, 2.66, -0.26]} t={0.02} />
-        <mesh ref={beacon} geometry={GEO.sphere} material={m.core} position={[0.28, 2.68, -0.26]} scale={0.07} />
-        {/* rooftop sign: the company initial, as on the timeline */}
-        <Limb m={m.body} a={[-0.2, 2.26, 0.3]} b={[-0.2, 2.42, 0.3]} t={0.025} />
-        <Limb m={m.body} a={[0.06, 2.26, 0.3]} b={[0.06, 2.42, 0.3]} t={0.025} />
-        <Badge text="D" p={[-0.07, 2.62, 0.3]} s={0.5} sway={false} />
-      </group>
-
-      {/* workstation: the consultant faces the laptop, back three-quarters to us */}
-      <group position={[0.55, 0, 0.5]} rotation={[0, 0.5, 0]}>
-        {/* desk */}
-        <Box m={m.body} p={[0, 0.62, -0.38]} s={[1.25, 0.05, 0.6]} />
-        {([[-0.56, -0.62], [0.56, -0.62], [-0.56, -0.14], [0.56, -0.14]] as const).map(([x, z], i) => (
-          <Limb key={i} m={m.dark} a={[x, 0, z]} b={[x, 0.6, z]} t={0.05} square />
-        ))}
-        {/* laptop */}
-        <Box m={m.dark} p={[0, 0.655, -0.3]} s={[0.42, 0.02, 0.28]} />
-        <group position={[0, 0.665, -0.44]} rotation={[-0.22, 0, 0]}>
-          <Box m={m.dark} p={[0, 0.14, 0]} s={[0.42, 0.28, 0.016]} />
-          <Box m={m.screen} p={[0, 0.14, 0.009]} s={[0.38, 0.24, 0.004]} />
-          <group ref={code}>
-            {CODE_LINES.map((w, i) => (
-              <Box key={i} m={i % 2 ? m.core : m.glow} p={[0, 0.225 - i * 0.042, 0.013]} s={[w, 0.016, 0.003]} />
-            ))}
-          </group>
-        </group>
-        <Cyl m={m.accB} p={[0.44, 0.69, -0.3]} s={[0.075, 0.09, 0.075]} />
-        {/* desk lamp */}
-        <Limb m={m.dark} a={[-0.5, 0.645, -0.55]} b={[-0.5, 0.96, -0.55]} t={0.025} />
-        <Limb m={m.dark} a={[-0.5, 0.96, -0.55]} b={[-0.36, 1.03, -0.43]} t={0.025} />
-        <Ball m={m.glow} p={[-0.35, 1.02, -0.42]} s={0.08} />
-
-        {/* chair */}
-        <Box m={m.dark} p={[0, 0.42, 0.2]} s={[0.4, 0.05, 0.4]} />
-        <Box m={m.dark} p={[0, 0.7, 0.41]} s={[0.4, 0.46, 0.05]} />
-        <Cyl m={m.dark} p={[0, 0.21, 0.2]} s={[0.06, 0.4, 0.06]} />
-        <Cyl m={m.dark} p={[0, 0.015, 0.2]} s={[0.42, 0.03, 0.42]} />
-
-        {/* the professional */}
-        {[-1, 1].map((side) => (
-          <group key={side}>
-            <Limb m={m.accC} a={[side * 0.09, 0.5, 0.22]} b={[side * 0.09, 0.5, -0.14]} t={0.12} square />
-            <Limb m={m.accC} a={[side * 0.09, 0.52, -0.13]} b={[side * 0.09, 0.05, -0.11]} t={0.1} square />
-            <Box m={m.dark} p={[side * 0.09, 0.03, -0.16]} s={[0.1, 0.06, 0.2]} />
-            <Limb m={m.accA} a={[side * 0.2, 0.93, 0.17]} b={[side * 0.23, 0.7, 0]} t={0.085} />
-            <Limb m={m.body} a={[side * 0.23, 0.7, 0]} b={[side * 0.1, 0.68, -0.24]} t={0.07} />
-          </group>
-        ))}
-        <mesh ref={handL} geometry={GEO.sphere} material={m.body} position={[-0.1, 0.685, -0.26]} scale={0.085} />
-        <mesh ref={handR} geometry={GEO.sphere} material={m.body} position={[0.1, 0.685, -0.26]} scale={0.085} />
-        <Box m={m.accA} p={[0, 0.76, 0.2]} s={[0.36, 0.46, 0.2]} r={[-0.1, 0, 0]} />
-        <Cyl m={m.body} p={[0, 1.02, 0.17]} s={[0.085, 0.08, 0.085]} />
-        <group ref={head} position={[0, 1.15, 0.15]}>
-          <Ball m={m.body} s={0.25} />
-          <Ball m={m.dark} p={[0, 0.045, 0.03]} s={[0.268, 0.2, 0.268]} />
-        </group>
-
-        {/* the agents he orchestrates, circling above the screen */}
-        <group ref={helpers} position={[0, 1.36, -0.42]}>
-          <Ring m={m.ring2} s={0.22} />
-          <mesh geometry={GEO.ico} material={m.glow} position={[0.22, 0, 0]} scale={0.1} />
-          <mesh geometry={GEO.ico} material={m.core} position={[-0.11, 0, 0.19]} scale={0.1} />
-          <mesh geometry={GEO.ico} material={m.sky} position={[-0.11, 0, -0.19]} scale={0.1} />
-        </group>
-      </group>
-    </group>
+    <DeskScene
+      dark={c.additive}
+      still={REDUCED}
+      staged
+      desk={{ p: [-0.38, 0, 0.42], r: -0.55, s: 0.92 }}
+      tower={{ p: [0.32, 0, -0.78], r: -0.3, s: 0.5 }}
+      onReady={onReady}
+    />
   );
 }
 
-// ---- Tredence: supermarket shelves, a scanner matching items, a cart -------
-const SHELF_Y = [0.1, 0.52, 0.94];
-const ITEM_COLS = 9;
-const ITEMS = (() => {
+// ---- Hello and goodbye: the developer at the desk --------------------------
+export function AtTheDesk() {
+  const c = useColors();
+  return (
+    <DeskScene dark={c.additive} still={REDUCED} staged desk={{ p: [-0.05, 0, -0.35], r: -0.5, s: 1.62 }} greet={saysGoodbye} />
+  );
+}
+const saysGoodbye = () => stage.active === "contact";
+
+// ---- Tredence: a supermarket bay, a shelf scanner and a cart ---------------
+const SHELVES = [0.16, 0.6, 1.04, 1.48];
+const BOXES: Place[] = [];
+const BOTTLES: Place[] = [];
+const CANS: Place[] = [];
+{
   const r = seeded(29);
-  const list: { x: number; y: number; h: number; tone: number }[] = [];
-  SHELF_Y.forEach((y) => {
-    for (let col = 0; col < ITEM_COLS; col++) {
-      list.push({ x: -0.8 + col * 0.2, y, h: 0.16 + r() * 0.16, tone: Math.floor(r() * 5) });
+  const cartons = ["#c8553d", "#e8b04b", "#3f7d6e", "#e9e4d8", "#4a6fa5", "#8c4a5b"];
+  const drinks = ["#3f7d4e", "#7a4a2b", "#c9d8dd", "#a63d40"];
+  SHELVES.slice(0, 3).forEach((y, row) => {
+    let x = -0.98;
+    while (x < 0.9) {
+      const kind = Math.floor(r() * 3);
+      const n = 2 + Math.floor(r() * 2); // facings of the same product stand together
+      if (kind === 0) {
+        const w = 0.13 + r() * 0.05;
+        const h = 0.24 + r() * 0.09;
+        const color = cartons[Math.floor(r() * cartons.length)];
+        for (let k = 0; k < n && x + w < 1; k++, x += w + 0.008) BOXES.push({ p: [x + w / 2, y + 0.02 + h / 2, 0.05], s: [w, h, 0.2], color });
+      } else {
+        const list = kind === 1 ? BOTTLES : CANS;
+        const w = kind === 1 ? 0.088 : 0.1;
+        const color = (kind === 1 ? drinks : cartons)[Math.floor(r() * 4)];
+        for (let k = 0; k < n + 1 && x + w < 1; k++, x += w + 0.006) {
+          for (const z of [-0.03, 0.09]) {
+            list.push({ p: [x + w / 2, y + 0.02, z], color });
+            if (kind === 2 && row !== 1) list.push({ p: [x + w / 2, y + 0.148, z], color });
+          }
+        }
+      }
+      x += 0.03;
     }
   });
+}
+const BASKET: Rod[] = (() => {
+  const list: Rod[] = [];
+  const corner = (u: number, v: number, y: number): V3 => {
+    const k = 0.82 + 0.18 * y; // wider at the rim
+    return [u * 0.3 * k, 0.4 + y * 0.3, v * 0.21 * k];
+  };
+  for (let i = 0; i <= 4; i++) {
+    const y = i / 4;
+    const t = i === 4 ? 0.016 : 0.007;
+    const c = [corner(-1, -1, y), corner(1, -1, y), corner(1, 1, y), corner(-1, 1, y)];
+    c.forEach((p, k) => list.push([p, c[(k + 1) % 4], t]));
+  }
+  for (let i = 0; i <= 12; i++) {
+    const u = (i / 12) * 2 - 1;
+    list.push([corner(u, -1, 0), corner(u, -1, 1), 0.006], [corner(u, 1, 0), corner(u, 1, 1), 0.006], [corner(u, -1, 0), corner(u, 1, 0), 0.006]);
+  }
+  for (let i = 0; i <= 8; i++) {
+    const v = (i / 8) * 2 - 1;
+    list.push([corner(-1, v, 0), corner(-1, v, 1), 0.006], [corner(1, v, 0), corner(1, v, 1), 0.006]);
+  }
+  for (const z of [-0.16, 0.16]) {
+    list.push([[-0.3, 0.7, z], [-0.42, 0.8, z], 0.018]); // handle arms
+    list.push([[-0.24, 0.4, z], [-0.26, 0.09, z], 0.02], [[-0.26, 0.12, z], [0.27, 0.12, z], 0.02], [[0.2, 0.4, z], [0.27, 0.12, z], 0.02]);
+  }
   return list;
 })();
 
 export function Retail() {
   const m = useMats();
-  const c = useColors();
   const root = useRef<THREE.Group>(null);
-  const items = useRef<THREE.InstancedMesh>(null);
-  const beam = useRef<THREE.Group>(null);
-  const cart = useRef<THREE.Group>(null);
-
-  useLayoutEffect(() => {
-    const im = items.current!;
-    const tones = [c.glow, c.core, c.ring2, c.sky, "#f2c14e"].map((hex) => new THREE.Color(hex));
-    ITEMS.forEach((it, i) => im.setColorAt(i, tones[it.tone]));
-    im.instanceColor!.needsUpdate = true;
-  }, [c]);
+  const scanner = useRef<THREE.Group>(null);
+  const label = usePrint(
+    128,
+    160,
+    (g, w, h) => {
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(255,255,255,0.9)";
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(20,24,30,0.78)";
+      g.fillRect(16, 26, 74, 12);
+      g.fillStyle = "rgba(20,24,30,0.35)";
+      g.fillRect(16, 46, 50, 6);
+      g.fillStyle = "rgba(255,255,255,1)";
+      g.beginPath();
+      g.arc(w * 0.62, h * 0.66, 30, 0, TAU);
+      g.fill();
+      g.strokeStyle = "rgba(20,24,30,0.25)";
+      g.lineWidth = 3;
+      g.stroke();
+    },
+    0.55,
+  );
+  const price = usePrint(1024, 32, (g, w, h) => {
+    g.fillStyle = "#f2f3f4";
+    g.fillRect(0, 0, w, h);
+    for (let x = 14; x < w; x += 78) {
+      g.fillStyle = "#ffffff";
+      g.fillRect(x, 4, 48, 24);
+      g.fillStyle = "#23282f";
+      g.fillRect(x + 6, 9, 24, 7);
+      g.fillStyle = "#9aa2ab";
+      g.fillRect(x + 6, 20, 34, 3);
+    }
+  });
 
   useLive(root, (t) => {
-    // The scanner sweeps the shelf; each item lifts as it is matched.
-    const bx = Math.sin(t * 0.9) * 0.86;
-    beam.current!.position.x = bx;
-    const im = items.current!;
-    ITEMS.forEach((it, i) => {
-      const near = Math.max(0, 1 - Math.abs(it.x - bx) / 0.22) * MOTION;
-      const h = it.h * (1 + near * 0.18);
-      dummy.position.set(it.x, it.y + 0.02 + h / 2 + near * 0.03, 0.02);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(0.14, h, 0.2);
-      dummy.updateMatrix();
-      im.setMatrixAt(i, dummy.matrix);
-    });
-    im.instanceMatrix.needsUpdate = true;
-    cart.current!.position.x = 0.92 + Math.sin(t * 0.6) * 0.08 * MOTION;
+    // The shelf camera glides along its rail.
+    scanner.current!.position.x = Math.sin(t * 0.45) * 0.85 * MOTION;
   });
 
   return (
     <group ref={root}>
-      <group position={[-0.2, 0, -0.45]}>
-        <Box m={m.dark} p={[0, 0.72, -0.19]} s={[1.96, 1.44, 0.05]} />
-        <Box m={m.dark} p={[-0.98, 0.72, 0]} s={[0.05, 1.44, 0.4]} />
-        <Box m={m.dark} p={[0.98, 0.72, 0]} s={[0.05, 1.44, 0.4]} />
-        {SHELF_Y.map((y) => (
-          <Box key={y} m={m.body} p={[0, y, 0]} s={[1.92, 0.04, 0.4]} />
+      <group position={[-0.18, 0, -0.42]}>
+        <Slab m={m.body} d={[2.16, 1.86, 0.03]} b={0.004} p={[0, 0.95, -0.17]} />
+        {[-1.09, 1.09].map((x) => (
+          <Slab key={x} m={m.steel} d={[0.04, 1.92, 0.06]} b={0.006} p={[x, 0.96, -0.15]} />
         ))}
-        <Box m={m.body} p={[0, 1.46, 0]} s={[2.02, 0.05, 0.44]} />
-        <instancedMesh ref={items} args={[GEO.box, m.tint, ITEMS.length]} frustumCulled={false} />
-        <group ref={beam}>
-          <Box m={m.dark} p={[0, 1.53, 0.05]} s={[0.14, 0.09, 0.5]} />
-          <Box m={m.glow} p={[0, 0.77, 0.245]} s={[0.014, 1.42, 0.014]} />
-          <Box m={m.glow} p={[0, 1.47, 0.245]} s={[0.1, 0.02, 0.03]} />
+        <Slab m={m.steel} d={[2.16, 0.12, 0.42]} b={0.01} p={[0, 0.06, 0.04]} />
+        {SHELVES.map((y, i) => (
+          <group key={y}>
+            <Slab m={m.body} d={[2.14, 0.024, i === 3 ? 0.3 : 0.42]} b={0.005} p={[0, y + 0.004, i === 3 ? -0.02 : 0.04]} />
+            {i < 3 && (
+              <mesh geometry={cached("price", () => new THREE.PlaneGeometry(2.12, 0.06))} material={price} position={[0, y - 0.018, 0.2535]} rotation={[-0.12, 0, 0]} />
+            )}
+          </group>
+        ))}
+        <Many g={cached("carton", () => new THREE.BoxGeometry(1, 1, 1))} m={label} list={BOXES} />
+        <Many
+          g={cached("bottle", () => new THREE.LatheGeometry([[0, 0], [0.038, 0], [0.041, 0.01], [0.041, 0.19], [0.03, 0.235], [0.014, 0.265], [0.014, 0.3], [0.017, 0.302], [0.017, 0.325], [0, 0.327]].map(([x, y]) => new THREE.Vector2(x, y)), 28))}
+          m={m.tint}
+          list={BOTTLES}
+        />
+        <Many
+          g={cached("can", () => new THREE.LatheGeometry([[0, 0], [0.04, 0], [0.046, 0.008], [0.046, 0.112], [0.04, 0.122], [0.036, 0.119], [0, 0.119]].map(([x, y]) => new THREE.Vector2(x, y)), 28))}
+          m={m.tint}
+          list={CANS}
+        />
+        {/* rail with a shelf camera */}
+        <Rods m={m.alu} list={RAIL} />
+        <group ref={scanner} position={[0, 1.78, 0.32]}>
+          <Slab m={m.steel} d={[0.13, 0.08, 0.1]} b={0.02} />
+          <group position={[0, -0.02, 0.05]} rotation={[HALF_PI + 0.5, 0, 0]}>
+            <Drum m={m.black} rad={0.028} h={0.02} b={0.006} />
+          </group>
+          <mesh geometry={cached("led", () => new THREE.SphereGeometry(0.007, 12, 8))} material={m.glow} position={[0.045, 0.02, 0.05]} />
         </group>
       </group>
 
       {/* shopping cart */}
-      <group ref={cart} position={[0.92, 0, 0.62]} rotation={[0, -0.5, 0]}>
-        <Box m={m.wire} p={[0, 0.44, 0]} s={[0.54, 0.3, 0.38]} />
-        <Box m={m.body} p={[0, 0.285, 0]} s={[0.54, 0.02, 0.38]} />
-        <Limb m={m.dark} a={[-0.27, 0.58, 0.19]} b={[-0.4, 0.74, 0.19]} t={0.022} />
-        <Limb m={m.dark} a={[-0.27, 0.58, -0.19]} b={[-0.4, 0.74, -0.19]} t={0.022} />
-        <Limb m={m.glow} a={[-0.4, 0.74, -0.2]} b={[-0.4, 0.74, 0.2]} t={0.035} />
-        {([[-0.2, -0.15], [0.2, -0.15], [-0.2, 0.15], [0.2, 0.15]] as const).map(([x, z], i) => (
-          <group key={i}>
-            <Limb m={m.dark} a={[x, 0.28, z]} b={[x, 0.07, z]} t={0.022} />
-            <Cyl m={m.dark} p={[x, 0.05, z]} s={[0.1, 0.04, 0.1]} r={[HALF_PI, 0, 0]} />
+      <group position={[0.86, 0, 0.72]} rotation={[0, 2.5, 0]} scale={1.15}>
+        <Rods m={m.alu} list={BASKET} />
+        <Rods m={m.accA} list={HANDLE} />
+        {CASTERS.map((p, i) => (
+          <group key={i} position={p} rotation={[HALF_PI, 0, 0]}>
+            <Drum m={m.rubber} rad={0.045} h={0.028} b={0.008} p={[0, -0.014, 0]} />
           </group>
         ))}
-        <Box m={m.accA} p={[-0.1, 0.48, 0.03]} s={[0.16, 0.34, 0.16]} r={[0, 0.3, 0.1]} />
-        <Box m={m.gold} p={[0.1, 0.44, -0.05]} s={[0.14, 0.24, 0.18]} r={[0, -0.2, 0]} />
-        <Cyl m={m.accB} p={[0.12, 0.47, 0.1]} s={[0.1, 0.28, 0.1]} />
+        <Slab m={m.oak} d={[0.15, 0.24, 0.12]} b={0.006} p={[-0.1, 0.53, 0.02]} r={[0, 0.3, 0.06]} />
+        <Slab m={m.accB} d={[0.13, 0.19, 0.09]} b={0.006} p={[0.09, 0.5, -0.06]} r={[0, -0.3, 0]} />
+        <Slab m={m.stone} d={[0.17, 0.09, 0.12]} b={0.02} p={[0.1, 0.45, 0.08]} r={[0, 0.2, 0]} />
       </group>
-      <Badge text="T" p={[1.15, 1.75, -0.2]} s={0.44} />
     </group>
   );
 }
-
-// ---- Soroco: a process map being mined, with an A/B test ------------------
-const NODES: V3[] = [
-  [-1.25, 1.1, 0],
-  [-0.55, 1.7, -0.15],
-  [-0.55, 0.55, 0.15],
-  [0.2, 1.98, 0.1],
-  [0.2, 1.15, -0.1],
-  [0.2, 0.4, 0.1],
-  [1.05, 1.1, 0],
+const RAIL: Rod[] = [
+  [[-1.08, 1.83, 0.32], [1.08, 1.83, 0.32], 0.02],
+  [[-1.08, 1.83, 0.32], [-1.08, 1.86, -0.15], 0.02],
+  [[1.08, 1.83, 0.32], [1.08, 1.86, -0.15], 0.02],
 ];
-const EDGES: [number, number][] = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 4], [2, 5], [3, 6], [4, 6], [5, 6]];
+const HANDLE: Rod[] = [[[-0.42, 0.8, -0.2], [-0.42, 0.8, 0.2], 0.03]];
+const CASTERS: V3[] = [[-0.25, 0.046, -0.16], [-0.25, 0.046, 0.16], [0.27, 0.046, -0.16], [0.27, 0.046, 0.16]];
+
+// ---- Soroco: a process map on a rolling whiteboard -------------------------
+type Step = { x: number; y: number; label: string; tone: string };
+const STEPS: Step[] = [
+  { x: 120, y: 300, label: "Start", tone: "#cfe3f4" },
+  { x: 330, y: 170, label: "Read mail", tone: "#fbe6a2" },
+  { x: 330, y: 430, label: "Open form", tone: "#fbe6a2" },
+  { x: 560, y: 170, label: "Copy data", tone: "#f7c6b5" },
+  { x: 560, y: 430, label: "Check", tone: "#cde8c9" },
+  { x: 790, y: 300, label: "Approve", tone: "#cde8c9" },
+];
+const LINKS: [number, number][] = [[0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 5], [3, 4]];
+const ROUTE = [0, 1, 3, 4, 5];
+const BOARD_W = 1100;
+const BOARD_H = 640;
+
+function drawBoard(g: CanvasRenderingContext2D, t: number, accent: string) {
+  g.fillStyle = "#fcfdfd";
+  g.fillRect(0, 0, BOARD_W, BOARD_H);
+  g.lineCap = "round";
+  g.fillStyle = "#2a3442";
+  g.font = `600 30px ${SANS}`;
+  g.textAlign = "left";
+  g.fillText("How the work really happens", 60, 66);
+  const line = (a: Step, b: Step, k: number, color: string, w: number) => {
+    g.strokeStyle = color;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(a.x, a.y);
+    g.lineTo(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k);
+    g.stroke();
+  };
+  LINKS.forEach(([a, b]) => line(STEPS[a], STEPS[b], 1, "#b9c3cf", 4));
+  // The most common path is traced over and over.
+  const at = (t * 0.55) % (ROUTE.length + 1);
+  for (let i = 0; i < ROUTE.length - 1; i++) {
+    const k = Math.min(1, Math.max(0, at - i));
+    if (k > 0) line(STEPS[ROUTE[i]], STEPS[ROUTE[i + 1]], k, accent, 8);
+  }
+  g.textAlign = "center";
+  STEPS.forEach((s, i) => {
+    const on = ROUTE.indexOf(i) >= 0 && ROUTE.indexOf(i) <= at;
+    g.fillStyle = s.tone;
+    roundRect(g, s.x - 78, s.y - 40, 156, 80, 8);
+    g.fill();
+    g.strokeStyle = on ? accent : "rgba(40,50,64,0.18)";
+    g.lineWidth = on ? 5 : 2;
+    g.stroke();
+    g.fillStyle = "#27303c";
+    g.font = `600 26px ${SANS}`;
+    g.fillText(s.label, s.x, s.y + 9);
+  });
+  // A/B result, bottom right.
+  g.textAlign = "left";
+  [["A", 90, "#b9c3cf"], ["B", 150, accent]].forEach(([n, w, c], i) => {
+    g.fillStyle = "#4b5665";
+    g.font = `600 24px ${SANS}`;
+    g.fillText(n as string, 848, 512 + i * 46);
+    g.fillStyle = c as string;
+    roundRect(g, 880, 492 + i * 46, w as number, 24, 6);
+    g.fill();
+  });
+}
+
+/** The whiteboard's surface, redrawn as the path is traced. */
+class Board {
+  readonly material = new THREE.MeshStandardMaterial({ map: paint(BOARD_W, BOARD_H, (g) => drawBoard(g, 2.6, "#4d63d6")), roughness: 0.4 });
+  private step = -1;
+  update(t: number, accent: string) {
+    const step = Math.floor(t * 14);
+    if (step === this.step) return;
+    this.step = step;
+    const map = this.material.map as THREE.CanvasTexture;
+    drawBoard((map.image as HTMLCanvasElement).getContext("2d")!, t, accent);
+    map.needsUpdate = true;
+  }
+  dispose() {
+    this.material.map?.dispose();
+    this.material.dispose();
+  }
+}
+
+const STAND: Rod[] = [-1.2, 1.2].flatMap((x): Rod[] => [
+  [[x, 0.1, 0], [x, 1.98, 0], 0.045],
+  [[x, 0.1, -0.34], [x, 0.1, 0.34], 0.045],
+]);
 
 export function Process() {
   const m = useMats();
+  const c = useColors();
   const root = useRef<THREE.Group>(null);
-  const packets = useRef<THREE.Group>(null);
-  const lens = useRef<THREE.Group>(null);
-  const barA = useRef<THREE.Group>(null);
-  const barB = useRef<THREE.Group>(null);
+  const board = useMemo(() => new Board(), []);
+  useEffect(() => () => board.dispose(), [board]);
 
   useLive(root, (t) => {
-    packets.current!.children.forEach((p, i) => {
-      const [a, b] = EDGES[i];
-      const f = (t * 0.45 * MOTION + i * 0.37) % 1;
-      p.position.set(
-        NODES[a][0] + (NODES[b][0] - NODES[a][0]) * f,
-        NODES[a][1] + (NODES[b][1] - NODES[a][1]) * f,
-        NODES[a][2] + (NODES[b][2] - NODES[a][2]) * f,
-      );
-    });
-    const l = lens.current!;
-    l.position.set(Math.sin(t * 0.5) * 0.85 * MOTION, 1.15 + Math.sin(t * 0.8) * 0.5 * MOTION, 0.5);
-    barA.current!.scale.y = 0.5 + Math.sin(t * 1.1) * 0.06 * MOTION;
-    barB.current!.scale.y = 0.72 + Math.sin(t * 1.1 + 1) * 0.08 * MOTION;
+    if (!REDUCED) board.update(t, c.core);
   });
 
   return (
     <group ref={root}>
-      {EDGES.map(([a, b], i) => (
-        <Limb key={i} m={m.sky} a={NODES[a]} b={NODES[b]} t={0.022} />
-      ))}
-      <Ball m={m.accA} p={NODES[0]} s={0.34} />
-      {NODES.slice(1, 6).map((p, i) => (
-        <group key={i} position={p}>
-          <Box m={m.body} s={[0.36, 0.26, 0.2]} />
-          <Box m={i % 2 ? m.core : m.glow} p={[0, 0, 0.105]} s={[0.22, 0.04, 0.01]} />
+      <group position={[0, 0, -0.15]}>
+        <Rods m={m.alu} list={STAND} />
+        {[-1.2, 1.2].flatMap((x) =>
+          [-0.32, 0.32].map((z) => (
+            <group key={`${x}${z}`} position={[x, 0.045, z]} rotation={[HALF_PI, 0, 0]}>
+              <Drum m={m.rubber} rad={0.045} h={0.04} p={[0, -0.02, 0]} />
+            </group>
+          )),
+        )}
+        <group position={[0, 1.3, 0]} rotation={[-0.04, 0, 0]}>
+          <Slab m={m.alu} d={[2.36, 1.4, 0.05]} b={0.016} />
+          <mesh geometry={cached("board", () => new THREE.PlaneGeometry(2.28, 1.326))} material={board.material} position={[0, 0, 0.0265]} receiveShadow />
+          {/* tray, pens and eraser */}
+          <Slab m={m.alu} d={[1.3, 0.02, 0.1]} b={0.006} p={[0, -0.72, 0.07]} />
+          {(["accA", "accB", "rubber"] as const).map((k, i) => (
+            <group key={k} position={[-0.42 + i * 0.2, -0.696, 0.075]} rotation={[0, 0.06 * i, HALF_PI]}>
+              <Drum m={m.body} rad={0.014} h={0.11} b={0.004} p={[0, -0.055, 0]} />
+              <Drum m={m[k]} rad={0.0155} h={0.045} b={0.004} p={[0, 0.055, 0]} />
+            </group>
+          ))}
+          <Slab m={m.steel} d={[0.17, 0.045, 0.06]} b={0.008} p={[0.36, -0.685, 0.075]} />
         </group>
-      ))}
-      <mesh geometry={GEO.oct} material={m.gold} position={NODES[6]} scale={0.42} />
-      <group ref={packets}>
-        {EDGES.map((_, i) => (
-          <Ball key={i} m={m.glow} s={0.085} />
-        ))}
       </group>
 
-      {/* magnifier roaming over the map */}
-      <group ref={lens} position={[0, 1.15, 0.5]}>
-        <mesh geometry={GEO.hoop} material={m.body} scale={0.3} />
-        <Limb m={m.dark} a={[0.22, -0.22, 0]} b={[0.42, -0.44, 0]} t={0.05} />
-      </group>
-
-      {/* A/B test: variant B wins */}
-      <group position={[0.95, 0, 0.75]}>
-        <Box m={m.dark} p={[0, 0.03, 0]} s={[0.62, 0.06, 0.34]} />
-        <group ref={barA} position={[-0.14, 0.06, 0]}>
-          <Box m={m.accC} p={[0, 0.5, 0]} s={[0.2, 1, 0.2]} />
-        </group>
-        <group ref={barB} position={[0.14, 0.06, 0]}>
-          <Box m={m.glow} p={[0, 0.5, 0]} s={[0.2, 1, 0.2]} />
+      {/* a stool with a notebook, pulled up to the board */}
+      <group position={[0.62, 0, 0.92]}>
+        <Drum m={m.oak} rad={0.24} h={0.045} b={0.015} p={[0, 0.58, 0]} />
+        <Rods m={m.steel} list={STOOL} />
+        <Slab m={m.accA} d={[0.2, 0.022, 0.27]} b={0.006} p={[-0.02, 0.637, 0.01]} r={[0, 0.4, 0]} />
+        <group position={[0.03, 0.655, 0.02]} rotation={[HALF_PI, 0, 0.7]}>
+          <Drum m={m.steel} rad={0.007} h={0.16} b={0.002} />
         </group>
       </group>
-      <Badge text="S" p={[-1.2, 2.1, 0]} s={0.44} />
     </group>
   );
 }
+const STOOL: Rod[] = [0, 1, 2, 3].flatMap((i): Rod[] => {
+  const a = (i / 4) * TAU + 0.6;
+  const b = a + TAU / 4;
+  return [
+    [[Math.cos(a) * 0.15, 0.58, Math.sin(a) * 0.15], [Math.cos(a) * 0.24, 0, Math.sin(a) * 0.24], 0.024],
+    [[Math.cos(a) * 0.21, 0.2, Math.sin(a) * 0.21], [Math.cos(b) * 0.21, 0.2, Math.sin(b) * 0.21], 0.016],
+  ];
+});
 
-// ---- TCS: server racks feeding a cloud and a data store --------------------
-const RACK_X = [-0.95, -0.35, 0.25];
-const LED_ROWS = 7;
-const LED_COUNT = RACK_X.length * LED_ROWS;
-const UPLINKS = 9;
-const CLOUD: V3 = [0.8, 2.0, 0.1];
+// ---- TCS: a row of server racks --------------------------------------------
+const RACKS = [-0.92, -0.14, 0.64];
+const RACK_W = 0.72;
+const UNITS = 15;
+const UNIT_H = 0.112;
+const LED_ON = new THREE.Color("#5fd08a");
+const LED_LIST: { p: V3; seed: number }[] = [];
+{
+  const r = seeded(53);
+  RACKS.forEach((x) => {
+    for (let u = 0; u < UNITS; u++) {
+      for (let k = 0; k < 3; k++) LED_LIST.push({ p: [x + 0.225 + k * 0.022, 0.155 + u * UNIT_H, 0.293], seed: r() });
+    }
+  });
+}
+const UNIT_LIST: Place[] = RACKS.flatMap((x) => Array.from({ length: UNITS }, (_, u): Place => ({ p: [x, 0.155 + u * UNIT_H, 0.03] })));
+const POSTS: Place[] = RACKS.flatMap((x) => [-1, 1].flatMap((sx) => [-1, 1].map((sz): Place => ({ p: [x + sx * (RACK_W / 2 - 0.025), 0.96, sz * 0.36] }))));
+const CABLES: V3[][] = [
+  [[-0.98, 1.92, 0], [-0.92, 2.12, 0], [-0.62, 2.19, 0.02], [-0.24, 2.12, 0], [-0.2, 1.92, 0]],
+  [[-0.08, 1.92, 0.05], [0, 2.1, 0.05], [0.28, 2.17, 0.03], [0.56, 2.1, 0.05], [0.6, 1.92, 0.05]],
+  [[-0.88, 1.92, -0.1], [-0.76, 2.2, -0.1], [-0.1, 2.3, -0.1], [0.56, 2.2, -0.1], [0.7, 1.92, -0.1]],
+];
 
 export function CloudOps() {
   const m = useMats();
   const c = useColors();
   const root = useRef<THREE.Group>(null);
   const leds = useRef<THREE.InstancedMesh>(null);
-  const cloud = useRef<THREE.Group>(null);
-  const uplinks = useRef<THREE.Group>(null);
-  const beads = useRef<THREE.Group>(null);
   const tick = useRef(-1);
-  const rand = useMemo(() => seeded(53), []);
-  const tones = useMemo(() => [new THREE.Color(c.glow), new THREE.Color(c.core), new THREE.Color(c.screen)], [c]);
+  const face = usePrint(
+    512,
+    88,
+    (g, w, h) => {
+      g.fillStyle = "#23272d";
+      g.fillRect(0, 0, w, h);
+      // perforated intake on the left, drive bays, then a status panel
+      g.fillStyle = "#0c0e11";
+      for (let x = 22; x < 190; x += 10) for (let y = 16; y < 76; y += 10) g.fillRect(x + ((y / 10) % 2) * 4, y, 6, 6);
+      for (let k = 0; k < 4; k++) {
+        g.fillStyle = "#343a42";
+        roundRect(g, 206 + k * 50, 14, 44, 60, 4);
+        g.fill();
+        g.fillStyle = "#14171b";
+        g.fillRect(212 + k * 50, 22, 32, 30);
+        g.fillStyle = "#7d8690";
+        g.fillRect(212 + k * 50, 60, 20, 5);
+      }
+      g.fillStyle = "#101317";
+      roundRect(g, 414, 18, 78, 52, 5);
+      g.fill();
+    },
+    0.5,
+    0.35,
+  );
+  const tones = useMemo(() => [new THREE.Color("#5fd08a"), new THREE.Color(c.glow), new THREE.Color("#1a2026"), new THREE.Color("#e8b04b")], [c]);
 
   useLayoutEffect(() => {
     const im = leds.current!;
-    let i = 0;
-    RACK_X.forEach((x) => {
-      for (let row = 0; row < LED_ROWS; row++) {
-        dummy.position.set(x, 0.24 + row * 0.17, -0.094);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(0.34, 0.04, 0.012);
-        dummy.updateMatrix();
-        im.setColorAt(i, UNLIT);
-        im.setMatrixAt(i++, dummy.matrix);
-      }
+    const at = new THREE.Matrix4();
+    LED_LIST.forEach((l, i) => {
+      im.setMatrixAt(i, at.makeTranslation(...l.p));
+      im.setColorAt(i, LED_ON);
     });
     im.instanceMatrix.needsUpdate = true;
   }, []);
 
   useLive(root, (t) => {
-    // Activity lights change a few times a second, not every frame.
-    const step = Math.floor(t * 6);
-    if (step !== tick.current) {
-      tick.current = step;
-      const im = leds.current!;
-      for (let i = 0; i < LED_COUNT; i++) {
-        const r = rand();
-        im.setColorAt(i, r < 0.66 ? tones[0] : r < 0.86 ? tones[1] : tones[2]);
-      }
-      im.instanceColor!.needsUpdate = true;
-    }
-
-    cloud.current!.position.y = CLOUD[1] + Math.sin(t * 0.9) * 0.05 * MOTION;
-
-    // Data lifts from the racks into the cloud along an arc.
-    uplinks.current!.children.forEach((p, i) => {
-      const f = (t * 0.4 * MOTION + i / UPLINKS) % 1;
-      const x0 = RACK_X[i % RACK_X.length];
-      const g = 1 - f;
-      p.position.set(
-        g * g * x0 + 2 * g * f * x0 + f * f * CLOUD[0],
-        g * g * 1.48 + 2 * g * f * 2.15 + f * f * (CLOUD[1] - 0.12),
-        g * g * -0.35 + 2 * g * f * -0.1 + f * f * CLOUD[2],
-      );
-      p.scale.setScalar(0.07 * Math.sin(f * Math.PI) + 0.015);
+    // Activity lights flicker the way disks do: mostly steady, a few busy.
+    const step = Math.floor(t * 7 * (REDUCED ? 0 : 1));
+    if (step === tick.current) return;
+    tick.current = step;
+    const im = leds.current!;
+    LED_LIST.forEach((l, i) => {
+      const busy = l.seed > 0.62 && Math.sin(step * (2 + l.seed * 5) + i) > 0.1;
+      im.setColorAt(i, l.seed > 0.985 ? tones[3] : busy ? tones[2] : tones[i % 3 === 0 ? 0 : 1]);
     });
-    beads.current!.children.forEach((p, i) => {
-      const f = (t * 0.5 * MOTION + i / 3) % 1;
-      p.position.set(0.5 + 0.4 * f, 0.36, -0.3 + 0.7 * f);
-    });
+    im.instanceColor!.needsUpdate = true;
   });
 
   return (
     <group ref={root}>
-      {RACK_X.map((x) => (
-        <group key={x} position={[x, 0, -0.35]}>
-          <Box m={m.dark} p={[0, 0.7, 0]} s={[0.46, 1.4, 0.5]} />
-          <Box m={m.body} p={[0, 1.42, 0]} s={[0.5, 0.04, 0.54]} />
-          <Box m={m.body} p={[0, 0.02, 0]} s={[0.5, 0.04, 0.54]} />
+      <group position={[0.14, 0, -0.1]}>
+        {RACKS.map((x) => (
+          <group key={x} position={[x, 0, 0]}>
+            <Slab m={m.steel} d={[RACK_W, 0.07, 0.8]} b={0.012} p={[0, 0.045, 0]} />
+            <Slab m={m.steel} d={[RACK_W, 0.05, 0.8]} b={0.012} p={[0, 1.9, 0]} />
+            <Slab m={m.rubber} d={[RACK_W - 0.02, 1.84, 0.02]} b={0.004} p={[0, 0.97, -0.38]} />
+            <Slab m={m.steel} d={[0.016, 1.82, 0.68]} b={0.004} p={[-RACK_W / 2 + 0.01, 0.97, 0]} />
+            <Slab m={m.steel} d={[0.016, 1.82, 0.68]} b={0.004} p={[RACK_W / 2 - 0.01, 0.97, 0]} />
+          </group>
+        ))}
+        <Many g={cached("post", () => new THREE.BoxGeometry(0.045, 1.84, 0.045))} m={m.steel} list={POSTS} />
+        <Many g={cached("unit", () => new THREE.BoxGeometry(0.62, UNIT_H - 0.012, 0.52))} m={face} list={UNIT_LIST} />
+        <instancedMesh ref={leds} args={[cached("statusLed", () => new THREE.BoxGeometry(0.011, 0.011, 0.004)), m.lamp, LED_LIST.length]} frustumCulled={false} />
+        {/* one glass door stands open */}
+        <group position={[RACKS[2] + RACK_W / 2, 0.97, 0.4]} rotation={[0, 0.95, 0]}>
+          <group position={[-RACK_W / 2, 0, 0]}>
+            <Rods m={m.steel} list={DOOR} />
+            <mesh geometry={cached("rackDoor", () => new THREE.PlaneGeometry(RACK_W - 0.04, 1.78))} material={m.clear} />
+          </group>
         </group>
-      ))}
-      <instancedMesh ref={leds} args={[GEO.box, m.lamp, LED_COUNT]} />
-
-      <group ref={cloud} position={CLOUD}>
-        <Ball m={m.body} s={0.6} />
-        <Ball m={m.body} p={[-0.36, -0.07, 0]} s={0.44} />
-        <Ball m={m.body} p={[0.36, -0.08, 0]} s={0.42} />
-        <Ball m={m.body} p={[0.1, 0.16, -0.1]} s={0.42} />
-        <Ball m={m.body} p={[-0.14, -0.1, 0.12]} s={0.4} />
-      </group>
-      <group ref={uplinks}>
-        {Array.from({ length: UPLINKS }, (_, i) => (
-          <Box key={i} m={i % 3 === 0 ? m.core : m.glow} s={0.07} />
+        {CABLES.map((pts, i) => (
+          <Obj key={i} g={tube(pts, i === 2 ? 0.026 : 0.02)} m={i === 1 ? m.accB : m.rubber} />
         ))}
       </group>
-
-      {/* pipeline into the data store */}
-      <Limb m={m.body} a={[0.48, 0.3, -0.32]} b={[0.92, 0.3, 0.42]} t={0.07} />
-      <group ref={beads}>
-        <Ball m={m.glow} s={0.07} />
-        <Ball m={m.glow} s={0.07} />
-        <Ball m={m.glow} s={0.07} />
-      </group>
-      <group position={[1.05, 0, 0.6]}>
-        {[0.1, 0.31, 0.52].map((y) => (
-          <Cyl key={y} m={m.accB} p={[0, y, 0]} s={[0.52, 0.17, 0.52]} />
-        ))}
-        <Ring m={m.glow} p={[0, 0.205, 0]} s={0.262} />
-        <Ring m={m.glow} p={[0, 0.415, 0]} s={0.262} />
-      </group>
-      <Cone m={m.glow} p={[CLOUD[0], CLOUD[1] - 0.42, CLOUD[2]]} s={[0.12, 0.14, 0.12]} />
-      <Badge text="T" p={[-0.35, 1.9, -0.35]} s={0.44} />
     </group>
   );
 }
+const DOOR: Rod[] = [
+  [[-RACK_W / 2, -0.9, 0], [-RACK_W / 2, 0.9, 0], 0.028],
+  [[RACK_W / 2, -0.9, 0], [RACK_W / 2, 0.9, 0], 0.028],
+  [[-RACK_W / 2, -0.9, 0], [RACK_W / 2, -0.9, 0], 0.028],
+  [[-RACK_W / 2, 0.9, 0], [RACK_W / 2, 0.9, 0], 0.028],
+];

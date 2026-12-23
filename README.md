@@ -23,13 +23,21 @@ A modern, responsive portfolio website built with **React + TypeScript + Vite** 
 - **Home** — Animated hero with typewriter code block, LinkedIn stats grid, badges (NVIDIA Certified, Available for Consulting)
 - **Experience** — Professional journey timeline (TCS → Soroco → Tredence → Deloitte) with sidebar for Education, Certifications, and Articles
 - **Skills** — Categorized skills matrix with progress bars, categorized certifications wall (6 groups), awards, and digital presence metrics
-- **Projects** — Filterable project grid with impact metrics, live demos, GitHub repos, and featured badges
+- **Projects** — Filterable one-line project rows with pop-up details, live demos and GitHub repos
 - **Footer** — Social links with hover stats, "Last updated" badge, scroll-to-top button
 
-### Normal / 3D mode
-- **Switch** in the navbar (saved in the browser). 3D mode lazy-loads three.js, so Normal mode stays light.
-- **3D mode:** a procedural robot whose head and eyes follow the cursor (and wander when idle), a particle field, floating wireframe shapes, scroll-driven camera and docking, a cursor glow, and tilting project cards. It forces the dark theme and respects `prefers-reduced-motion`.
-- Code: `src/three/` (scene, input state), `src/context/ModeContext.tsx`, `src/components/ModeToggle.tsx`, `SceneLayer.tsx`.
+### Three views: Minimal, 3D and Normal
+- **Switch** in the navbar (saved in the browser). three.js is loaded only by the views that use it.
+- **Minimal:** one quiet page with all the work, and a 3D scene of me at my desk in front of the office.
+- **3D:** the full page beside a turntable that shows a realistic model for whatever you are reading (server racks, a supermarket bay, a whiteboard, an AI chip and more). At the top and bottom I am at my desk.
+- **Work rows:** in every view, projects are one-line rows. A row opens a pop-up with what it is, how it works, and its links.
+- **Live work:** a button in the navbar lists the live GitHub Pages and the latest public repositories.
+
+### The 3D figure
+- `src/three/desk/` holds the desk scene. `gestures.ts` lists the fourteen gestures and their order; `developerRig.ts` plays them. Recorded motion covers thinking, stretching and looking around; typing, the trackpad, the coffee and the wave are solved live so the hands meet the objects.
+- The other models are built in code in `src/three/Dioramas*.tsx` and lit by a studio HDRI. Only the one on screen is animated.
+- Visitors who ask for reduced motion get a still picture. Resolution drops by itself on slower devices.
+- Sources and licenses: `public/models/ASSETS.txt` and `public/models/developer.LICENSE.txt`. The face in `developer.glb` is my own likeness; please don't reuse it.
 
 ### UI/UX
 - 🌗 Dark/Light mode with smooth theme transitions
@@ -78,7 +86,7 @@ src/
 │   ├── HomeSection.tsx         # Hero + About + Stats
 │   ├── ExperienceSection.tsx   # Timeline + sidebar
 │   ├── SkillsSection.tsx       # Skills + Certifications + Awards
-│   └── ProjectsSection.tsx     # Projects grid + GitHub repos
+│   └── ProjectsSection.tsx     # Project rows + GitHub repos
 ├── App.tsx                    # Router setup
 ├── index.css                  # Global styles, CSS variables
 └── main.tsx                   # Entry point

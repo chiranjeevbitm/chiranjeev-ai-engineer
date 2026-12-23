@@ -7,7 +7,7 @@
     --bg: #ffffff;
     --bg-surface: #f5f5f5;
     --text: #111111;
-    --text-muted: #666666;
+    --text-muted: #575757;
     --border: #e0e0e0;
     --accent: #2563eb;
     /* Theme-aware token colours (RGB channels) so text keeps readable contrast in both modes */
@@ -28,7 +28,7 @@
     --bg: #0f0f0f;
     --bg-surface: #1a1a1a;
     --text: #f0f0f0;
-    --text-muted: #888888;
+    --text-muted: #a3a3a3;
     --border: #2a2a2a;
     --accent: #60a5fa;
     --c-primary: 14 165 233;
@@ -183,6 +183,9 @@
   }
 }
 
+/* Glows and slide-in cards may not widen the page. */
+html:not(.mode-minimal) [data-section] { overflow-x: clip; }
+
 /* ---------- 3D mode ----------
    The WebGL scene sits behind the page, so section backgrounds go transparent
    and the heavy backdrop blurs are replaced by cheap translucent fills.
@@ -209,10 +212,6 @@
   -webkit-backdrop-filter: none;
   border: 1px solid var(--scene-card-border);
   box-shadow: var(--scene-card-shadow);
-}
-
-.mode-3d header {
-  background: var(--scene-nav) !important;
 }
 
 .mode-3d .tilt-card {
@@ -248,9 +247,14 @@
 .stage-caption { display: none; }
 
 /* From 1024px the diorama gets a column of its own on the right, and the
-   content reflows into the space left of it. Narrower screens keep the full
-   width and the diorama sits behind the cards.
+   content reflows into the space left of it. On narrower screens every part of
+   the page opens with a clear band, and the diorama stands there.
    --stage-w must match the stage layout in src/three/Scene3D.tsx. */
+@media (max-width: 1023.98px) {
+  .mode-3d [data-section][id]:not(#home),
+  .mode-3d #about { padding-top: 29vh; }
+  .mode-3d #skills-summary { padding-top: 38vh; }
+}
 @media (min-width: 1024px) {
   .mode-3d { --stage-w: clamp(320px, 32vw, 600px); }
 
@@ -363,13 +367,6 @@ html[data-palette] .border-background,
 html[data-palette] .dark\:border-\[\#131313\] { border-color: var(--pal-page); }
 html[data-palette] .bg-gray-100 { background-color: var(--pal-media); }
 html[data-palette]:not(.mode-3d) .bg-grid-light { background-image: radial-gradient(var(--pal-dot) 1px, transparent 0); }
-html[data-palette] header.bg-white\/70 { background-color: rgb(var(--pal-nav) / 0.7); }
-html[data-palette] header.bg-white\/90 { background-color: rgb(var(--pal-nav) / 0.9); }
-html[data-palette] header .bg-white\/95 { background-color: rgb(var(--pal-nav) / 0.95); }
-html[data-palette] header.dark\:bg-\[\#121212\]\/90 { background-color: rgb(var(--pal-nav) / 0.9); }
-html[data-palette] header.dark\:bg-\[\#121212\]\/95,
-html[data-palette] header .dark\:bg-\[\#121212\]\/95 { background-color: rgb(var(--pal-nav) / 0.95); }
-html[data-palette] header.dark\:border-\[\#121212\]\/80 { border-color: rgb(var(--pal-nav) / 0.8); }
 html[data-palette].dark:not(.mode-3d) .glass-card-light { border-color: var(--pal-glass-dark-border); }
 
 /* Claude palettes: clay accent in place of sky blue / lavender */
@@ -437,7 +434,7 @@ html[data-palette="claude-dark"] .dark\:text-\[\#e5e2e1\] { color: #faf9f5; }
 html[data-palette], :root {
   --scene-base: #f8fafc;
   --scene-bg: radial-gradient(60% 50% at 78% 28%, rgba(14,165,233,0.14), transparent 70%), radial-gradient(50% 45% at 12% 85%, rgba(139,92,246,0.12), transparent 70%), linear-gradient(180deg, #f8fafc 0%, #eef4fb 55%, #f3f0fb 100%);
-  --scene-card: rgba(255,255,255,0.74);
+  --scene-card: rgba(255,255,255,0.94);
   --scene-card-border: rgba(14,165,233,0.16);
   --scene-card-shadow: 0 10px 40px rgba(15,23,42,0.08);
   --scene-nav: rgba(248,250,252,0.78);
@@ -447,7 +444,7 @@ html[data-palette], :root {
 html[data-palette="light-warm"] {
   --scene-base: #fbf8f2;
   --scene-bg: radial-gradient(60% 50% at 78% 28%, rgba(14,165,233,0.10), transparent 70%), radial-gradient(50% 45% at 12% 85%, rgba(214,160,90,0.16), transparent 70%), linear-gradient(180deg, #fbf8f2 0%, #f6efe4 55%, #f3eadf 100%);
-  --scene-card: rgba(255,253,248,0.78);
+  --scene-card: rgba(255,253,248,0.94);
   --scene-card-border: rgba(194,150,90,0.24);
   --scene-card-shadow: 0 10px 40px rgba(90,60,20,0.08);
   --scene-nav: rgba(251,248,242,0.8);
@@ -457,7 +454,7 @@ html[data-palette="light-warm"] {
 html[data-palette="warm"] {
   --scene-base: #f3e9d9;
   --scene-bg: radial-gradient(60% 50% at 78% 28%, rgba(14,165,233,0.10), transparent 70%), radial-gradient(50% 45% at 12% 85%, rgba(196,140,70,0.20), transparent 70%), linear-gradient(180deg, #f3e9d9 0%, #ecdfca 55%, #e6d6bd 100%);
-  --scene-card: rgba(250,243,232,0.8);
+  --scene-card: rgba(250,243,232,0.94);
   --scene-card-border: rgba(150,105,50,0.24);
   --scene-card-shadow: 0 10px 40px rgba(90,60,20,0.10);
   --scene-nav: rgba(243,233,217,0.82);
@@ -467,7 +464,7 @@ html[data-palette="warm"] {
 html[data-palette="claude"] {
   --scene-base: #faf9f5;
   --scene-bg: radial-gradient(60% 50% at 78% 28%, rgba(217,119,87,0.14), transparent 70%), radial-gradient(50% 45% at 12% 85%, rgba(194,162,124,0.18), transparent 70%), linear-gradient(180deg, #faf9f5 0%, #f3f1ea 55%, #eeebe1 100%);
-  --scene-card: rgba(255,255,255,0.74);
+  --scene-card: rgba(255,255,255,0.94);
   --scene-card-border: rgba(193,95,60,0.18);
   --scene-card-shadow: 0 10px 40px rgba(60,40,20,0.08);
   --scene-nav: rgba(250,249,245,0.8);
@@ -477,7 +474,7 @@ html[data-palette="claude"] {
 html[data-palette="dark"] {
   --scene-base: #070b16;
   --scene-bg: radial-gradient(60% 50% at 78% 28%, rgba(56,189,248,0.16), transparent 70%), radial-gradient(50% 45% at 12% 85%, rgba(139,92,246,0.18), transparent 70%), linear-gradient(180deg, #070b16 0%, #0c1224 55%, #120e2b 100%);
-  --scene-card: rgba(10,16,34,0.74);
+  --scene-card: rgba(10,16,34,0.94);
   --scene-card-border: rgba(125,211,252,0.14);
   --scene-card-shadow: 0 10px 40px rgba(2,6,23,0.45);
   --scene-nav: rgba(7,11,22,0.72);
@@ -487,7 +484,7 @@ html[data-palette="dark"] {
 html[data-palette="warm-dark"] {
   --scene-base: #14100c;
   --scene-bg: radial-gradient(60% 50% at 78% 28%, rgba(240,170,90,0.12), transparent 70%), radial-gradient(50% 45% at 12% 85%, rgba(139,92,246,0.12), transparent 70%), linear-gradient(180deg, #14100c 0%, #1d1712 55%, #231a14 100%);
-  --scene-card: rgba(30,24,18,0.8);
+  --scene-card: rgba(30,24,18,0.94);
   --scene-card-border: rgba(240,200,150,0.14);
   --scene-card-shadow: 0 10px 40px rgba(0,0,0,0.45);
   --scene-nav: rgba(20,16,12,0.74);
@@ -497,7 +494,7 @@ html[data-palette="warm-dark"] {
 html[data-palette="claude-dark"] {
   --scene-base: #1f1e1d;
   --scene-bg: radial-gradient(60% 50% at 78% 28%, rgba(217,119,87,0.16), transparent 70%), radial-gradient(50% 45% at 12% 85%, rgba(194,162,124,0.10), transparent 70%), linear-gradient(180deg, #1f1e1d 0%, #262624 55%, #2b2420 100%);
-  --scene-card: rgba(38,38,36,0.82);
+  --scene-card: rgba(38,38,36,0.94);
   --scene-card-border: rgba(217,119,87,0.18);
   --scene-card-shadow: 0 10px 40px rgba(0,0,0,0.45);
   --scene-nav: rgba(31,30,29,0.76);

@@ -2,34 +2,32 @@
 // content in focus picks a diorama (see input.ts), and scrolling turns it,
 // builds it up and swaps it for the next one. Nothing here re-renders React
 // while the page moves; every frame reads plain mutable values.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, addEffect, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { input, stage } from "./input";
 import {
   ColorsContext,
-  GEO,
   MOTION,
   MatsContext,
   clamp,
   colorsFor,
   damp,
   disposeMats,
-  lerp,
   makeMats,
   paintMats,
   seeded,
   smooth,
-  stagePos,
+  smoothstep,
   useColors,
   useMats,
   type SceneColors,
 } from "./kit";
 import { Slot } from "./parts";
-import Robot from "./Robot";
 import { Agents, Certs, Education, Impact } from "./DioramasHome";
-import { CloudOps, Office, Process, Retail } from "./DioramasWork";
-import { Awards, ContactExtras, Github, Presence, Projects, Skills } from "./DioramasMore";
+import { AtTheDesk, CloudOps, Office, Process, Retail } from "./DioramasWork";
+import { Awards, Github, Presence, Projects, Skills } from "./DioramasMore";
+import { Studio } from "./desk/Studio";
 import { startSmoothScroll, tickSmoothScroll } from "../lib/scroll";
 
 const WIDE = 1024; // px: from here up the stage gets its own column (see index.css)
@@ -154,7 +152,7 @@ function AdaptiveQuality() {
  * shaders, then draws each diorama once into a single pixel so its buffers
  * are on the GPU before it is ever scrolled to. The next frame clears it.
  */
-function Warmup() {
+function Warmup({ ready }: { ready: boolean }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
@@ -180,7 +178,8 @@ function Warmup() {
     return () => {
       cancelled = true;
     };
-  }, [gl, scene, camera]);
+    // Again once the developer model has arrived.
+  }, [gl, scene, camera, ready]);
   return null;
 }
 
@@ -192,15 +191,24 @@ const ARC_SEGMENTS = 96;
  */
 function Stage({ children }: { children: ReactNode }) {
   const m = useMats();
+  const dark = useColors().additive;
   const root = useRef<THREE.Group>(null);
   const tilt = useRef<THREE.Group>(null);
   const turn = useRef<THREE.Group>(null);
   const arcStep = useRef(-1);
   const placed = useRef(false);
+  const target = useMemo(() => new THREE.Object3D(), []);
 
   // A flat ring that fills as you read through the content in focus.
-  const arc = useMemo(() => new THREE.RingGeometry(1.8, 1.87, ARC_SEGMENTS, 1), []);
-  useEffect(() => () => arc.dispose(), [arc]);
+  const arc = useMemo(() => new THREE.RingGeometry(1.775, 1.8, ARC_SEGMENTS, 1), []);
+  const platform = useMemo(() => new THREE.CylinderGeometry(1.88, 1.9, 0.1, 128), []);
+  useEffect(
+    () => () => {
+      arc.dispose();
+      platform.dispose();
+    },
+    [arc, platform],
+  );
 
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
@@ -217,13 +225,19 @@ function Stage({ children }: { children: ReactNode }) {
       x = viewport.width / 2 - col / 2 - viewport.width * 0.012;
       scale = Math.min(col / 4.0, (viewport.height * 0.66) / 3.3);
       centerY = -viewport.height * 0.03;
+      g.visible = true;
     } else {
-      // Narrow screens: above the hero text first, then low behind the cards.
-      const d = smooth.docked;
+      // Narrow screens: each part of the page opens with a clear band (see
+      // index.css), and the stage stands in it. It is never behind text.
+      let show = 0;
+      for (const top of input.bands) {
+        const at = (top - input.scrollPx) / input.viewH;
+        show = Math.max(show, (1 - smoothstep(at, 0.1, 0.34)) * smoothstep(at, -0.17, -0.02));
+      }
       x = 0;
-      // Docked, it is smaller and sits in the lower third so text stays readable over it.
-      scale = lerp(Math.min(viewport.width / 4.6, (viewport.height * 0.26) / 3.3), viewport.width / 5.4, d);
-      centerY = lerp(viewport.height * 0.27, -viewport.height * 0.3, d);
+      scale = Math.max(0.0001, Math.min(viewport.width / 4.6, (viewport.height * 0.235) / 3.3) * show);
+      centerY = viewport.height * 0.285;
+      g.visible = show > 0.01;
     }
     const y = centerY - 1.38 * scale;
 
@@ -249,10 +263,6 @@ function Stage({ children }: { children: ReactNode }) {
       dt,
     );
 
-    stagePos.ndcX = g.position.x / (viewport.width / 2);
-    stagePos.ndcY = centerY / (viewport.height / 2);
-    stagePos.yaw = turn.current!.rotation.y - face;
-
     const step = Math.round(clamp(smooth.progress, 0, 1) * ARC_SEGMENTS);
     if (step !== arcStep.current) {
       arcStep.current = step;
@@ -262,9 +272,29 @@ function Stage({ children }: { children: ReactNode }) {
 
   return (
     <group ref={root}>
+      {/* The key light travels with the stage, so its shadow map stays sharp. */}
+      <primitive object={target} position={[0, 0.9, 0]} />
+      <directionalLight
+        target={target}
+        position={[-3, 5.5, 4.5]}
+        intensity={dark ? 1.7 : 2}
+        color={dark ? "#dbe7ff" : "#fff7ec"}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-2.6}
+        shadow-camera-right={2.6}
+        shadow-camera-top={2.8}
+        shadow-camera-bottom={-2.6}
+        shadow-camera-near={0.5}
+        shadow-camera-far={14}
+        shadow-bias={-0.0006}
+        shadow-normalBias={0.02}
+        shadow-radius={4}
+      />
       <group ref={tilt}>
-        <mesh geometry={GEO.disc} material={m.floor} rotation={[-Math.PI / 2, 0, 0]} scale={3.74} position={[0, -0.012, 0]} />
-        <mesh geometry={GEO.ring} material={m.ring2} rotation={[Math.PI / 2, 0, 0]} scale={1.835} position={[0, -0.01, 0]} />
+        {/* a matte platform with a stepped base */}
+        <mesh geometry={platform} material={m.floor} position={[0, -0.062, 0]} receiveShadow />
+        <mesh geometry={platform} material={m.dark} position={[0, -0.13, 0]} scale={[0.95, 0.5, 0.95]} />
         <mesh geometry={arc} material={m.glow} rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[0, -0.004, 0]} />
         <group ref={turn}>{children}</group>
       </group>
@@ -287,7 +317,7 @@ function Particles() {
   const a = useRef<THREE.Points>(null);
   const b = useRef<THREE.Points>(null);
   const geometry = useMemo(() => {
-    const count = 520;
+    const count = 150;
     const arr = new Float32Array(count * 3);
     // Seeded so the star field is identical on every render and every visit.
     const rand = seeded(1337);
@@ -301,7 +331,7 @@ function Particles() {
     return g;
   }, []);
   const material = useMemo(
-    () => new THREE.PointsMaterial({ size: 0.045, sizeAttenuation: true, transparent: true, depthWrite: false }),
+    () => new THREE.PointsMaterial({ size: 0.035, sizeAttenuation: true, transparent: true, depthWrite: false }),
     [],
   );
   useLayoutEffect(() => paintStars(material, c), [material, c]);
@@ -332,72 +362,37 @@ function Particles() {
   );
 }
 
-// Wireframe solids drifting behind the content. Each rises at its own rate as
-// the page scrolls, which reads as depth.
-const SHAPES = [
-  { geo: GEO.ico, pos: [-5.4, 2.2, -2.5], scale: 1.1, rate: 0.9, speed: 0.25 },
-  { geo: GEO.oct, pos: [-2.2, -1.6, -4], scale: 0.9, rate: 0.55, speed: 0.3 },
-  { geo: GEO.ico1, pos: [-6.2, -3.4, -5], scale: 1.5, rate: 0.4, speed: 0.18 },
-  { geo: GEO.oct, pos: [1.4, 3.6, -5.5], scale: 1.0, rate: 0.35, speed: 0.22 },
-  { geo: GEO.ico, pos: [-3.6, 4.6, -3.2], scale: 0.7, rate: 0.7, speed: 0.32 },
-] as const;
-const SHAPE_SPAN = 11.5;
-
-function Shapes() {
-  const m = useMats();
-  const group = useRef<THREE.Group>(null);
-
-  useFrame((state, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
-    const t = state.clock.elapsedTime;
-    const rush = 1 + Math.min(4, Math.abs(smooth.vel) * 2);
-    group.current!.children.forEach((child, i) => {
-      const sh = SHAPES[i];
-      child.rotation.x += dt * sh.speed * MOTION * rush;
-      child.rotation.y += dt * sh.speed * 0.7 * MOTION * rush;
-      const raw = sh.pos[1] + smooth.travel * sh.rate * 1.6 + Math.sin(t * 0.6 + i * 1.7) * 0.18 * MOTION;
-      child.position.y = ((((raw + SHAPE_SPAN / 2) % SHAPE_SPAN) + SHAPE_SPAN) % SHAPE_SPAN) - SHAPE_SPAN / 2;
-    });
-    group.current!.position.x = damp(group.current!.position.x, -smooth.x * 0.25 * MOTION, 3, dt);
-  });
-
-  return (
-    <group ref={group}>
-      {SHAPES.map((s, i) => (
-        <mesh key={i} geometry={s.geo} material={m.wire} position={[s.pos[0], s.pos[1], s.pos[2]]} scale={s.scale} />
-      ))}
-    </group>
-  );
-}
-
 export default function Scene3D() {
   const c = useSceneColors();
   const mats = useMemo(() => makeMats(), []);
   useLayoutEffect(() => paintMats(mats, c), [mats, c]);
   useEffect(() => () => disposeMats(mats), [mats]);
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  // Shadows double the draw calls, so phones go without.
+  const [shadows] = useState(() => window.innerWidth >= WIDE);
 
   return (
     <Canvas
+      shadows={shadows ? "soft" : false}
       dpr={[1, MAX_DPR]}
       camera={{ position: [0, 0, CAM_Z], fov: CAM_FOV, near: 0.1, far: 60 }}
-      gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
       style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }}
     >
       <MatsContext.Provider value={mats}>
         <ColorsContext.Provider value={c}>
-          <ambientLight intensity={0.75} />
-          <directionalLight position={[3, 4, 5]} intensity={2.4} />
-          <pointLight position={[-4, 2, 4]} intensity={40} color={c.lightA} />
-          <pointLight position={[4, -2, 3]} intensity={30} color={c.lightB} />
+          <Studio intensity={c.additive ? 0.3 : 0.42} />
+          <directionalLight position={[2, 1.5, 8]} intensity={0.35} color={c.lightA} />
+          <directionalLight position={[5, 3, -4]} intensity={c.additive ? 1.1 : 0.5} color={c.lightB} />
           <AdaptiveQuality />
           <ScrollSync />
           <Driver />
           <CameraRig />
           <Particles />
-          <Shapes />
           <Stage>
             <Slot id={["hero", "contact"]}>
-              <Robot />
+              <AtTheDesk />
             </Slot>
             <Slot id="agents">
               <Agents />
@@ -406,7 +401,7 @@ export default function Scene3D() {
               <Impact />
             </Slot>
             <Slot id="office">
-              <Office />
+              <Office onReady={onReady} />
             </Slot>
             <Slot id="retail">
               <Retail />
@@ -438,11 +433,8 @@ export default function Scene3D() {
             <Slot id="github">
               <Github />
             </Slot>
-            <Slot id="contact">
-              <ContactExtras />
-            </Slot>
           </Stage>
-          <Warmup />
+          <Warmup ready={ready} />
         </ColorsContext.Provider>
       </MatsContext.Provider>
     </Canvas>
