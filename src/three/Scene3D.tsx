@@ -25,10 +25,9 @@ import {
   type SceneColors,
 } from "./kit";
 import { Slot } from "./parts";
-import Robot from "./Robot";
 import { Agents, Certs, Education, Impact } from "./DioramasHome";
-import { CloudOps, Office, Process, Retail } from "./DioramasWork";
-import { Awards, ContactExtras, Github, Presence, Projects, Skills } from "./DioramasMore";
+import { AtTheDesk, CloudOps, Office, Process, Retail } from "./DioramasWork";
+import { Awards, Github, Presence, Projects, Skills } from "./DioramasMore";
 import { Studio } from "./desk/Studio";
 import { startSmoothScroll, tickSmoothScroll } from "../lib/scroll";
 
@@ -237,8 +236,8 @@ function Stage({ children }: { children: ReactNode }) {
         show = Math.max(show, (1 - smoothstep(at, 0.1, 0.34)) * smoothstep(at, -0.17, -0.02));
       }
       x = 0;
-      scale = Math.max(0.0001, Math.min(viewport.width / 4.6, (viewport.height * 0.26) / 3.3) * show);
-      centerY = viewport.height * 0.27;
+      scale = Math.max(0.0001, Math.min(viewport.width / 4.6, (viewport.height * 0.235) / 3.3) * show);
+      centerY = viewport.height * 0.285;
       g.visible = show > 0.01;
     }
     const y = centerY - 1.38 * scale;
@@ -398,7 +397,7 @@ export default function Scene3D() {
           <Particles />
           <Stage>
             <Slot id={["hero", "contact"]}>
-              <Robot />
+              <AtTheDesk />
             </Slot>
             <Slot id="agents">
               <Agents />
@@ -438,9 +437,6 @@ export default function Scene3D() {
             </Slot>
             <Slot id="github">
               <Github />
-            </Slot>
-            <Slot id="contact">
-              <ContactExtras />
             </Slot>
           </Stage>
           <Warmup ready={ready} />

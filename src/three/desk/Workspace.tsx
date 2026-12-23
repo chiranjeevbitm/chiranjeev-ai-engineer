@@ -6,6 +6,9 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { DeskMats } from "./materials";
 import { onStage, type V3 } from "../kit";
+import type { DeskLink } from "./link";
+import { MacBook } from "./MacBook";
+import { MUG_AT } from "./developerRig";
 
 export const TABLE_Y = 0.74;
 
@@ -61,11 +64,6 @@ function useGeos() {
       tube: new THREE.CylinderGeometry(1, 1, 1, 24),
       spoke: rbox(0.05, 0.03, 0.3, 0.013, 3),
       wheel: new THREE.CapsuleGeometry(0.022, 0.024, 6, 16),
-      base: rbox(0.34, 0.014, 0.235, 0.006, 3),
-      lid: rbox(0.34, 0.225, 0.008, 0.0038, 3),
-      pad: rbox(0.1, 0.001, 0.065, 0.0004, 1),
-      deck: new THREE.PlaneGeometry(0.29, 0.105),
-      screen: new THREE.PlaneGeometry(0.325, 0.206),
       mug,
       handle: new THREE.TorusGeometry(0.026, 0.0055, 12, 28, Math.PI * 1.15),
       coffee: new THREE.CircleGeometry(0.0375, 32),
@@ -83,32 +81,6 @@ function useGeos() {
   }, []);
   useEffect(() => () => Object.values(geos).forEach((g) => g.dispose()), [geos]);
   return geos;
-}
-
-/** Keyboard: one texture, so 70-odd keys cost a single quad. */
-function keysTexture() {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 186;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#aeb3b8";
-  g.fillRect(0, 0, 512, 186);
-  g.fillStyle = "#1b1e22";
-  for (let r = 0; r < 5; r++) {
-    for (let k = 0; k < 14; k++) {
-      if (r === 4 && k > 3 && k < 9) continue;
-      g.beginPath();
-      g.roundRect(6 + k * 36, 6 + r * 36, 31, 30, 5);
-      g.fill();
-    }
-  }
-  g.beginPath();
-  g.roundRect(6 + 4 * 36, 6 + 4 * 36, 5 * 36 - 5, 30, 5);
-  g.fill();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
 }
 
 const CODE = [
@@ -173,7 +145,8 @@ const LEAVES = Array.from({ length: 11 }, (_, i) => ({
   s: 0.75 + ((i * 37) % 10) / 22,
 }));
 
-export function Workspace({ m, still }: { m: DeskMats; still: boolean }) {
+export function Workspace({ m, still, link }: { m: DeskMats; still: boolean; link: DeskLink }) {
+  const { holdMug } = link;
   const g = useGeos();
   const editor = useEditor();
   const root = useRef<THREE.Group>(null);
@@ -181,7 +154,6 @@ export function Workspace({ m, still }: { m: DeskMats; still: boolean }) {
   const typed = useRef(260);
   const own = useMemo(
     () => ({
-      keys: new THREE.MeshStandardMaterial({ map: keysTexture(), roughness: 0.6 }),
       coffee: new THREE.MeshStandardMaterial({ color: "#3a2214", roughness: 0.2 }),
       soil: new THREE.MeshStandardMaterial({ color: "#3b2f26", roughness: 1 }),
       cover: new THREE.MeshStandardMaterial({ color: "#2f5d50", roughness: 0.7 }),
@@ -190,7 +162,6 @@ export function Workspace({ m, still }: { m: DeskMats; still: boolean }) {
   );
   useEffect(
     () => () => {
-      own.keys.map?.dispose();
       Object.values(own).forEach((x) => x.dispose());
     },
     [own],
@@ -201,6 +172,7 @@ export function Workspace({ m, still }: { m: DeskMats; still: boolean }) {
     const t = state.clock.elapsedTime;
     if (t - last.current < 0.11 || !onStage(root.current)) return;
     last.current = t;
+    if (link.typing < 0.4) return; // the code grows only while the hands type
     typed.current += 1;
     editor.draw(typed.current);
   });
@@ -219,30 +191,21 @@ export function Workspace({ m, still }: { m: DeskMats; still: boolean }) {
         <mesh geometry={g.beam} material={m.steel} position={[0, 0.69, 0]} castShadow />
       </group>
 
-      {/* laptop: the hinge is on the far side, the screen faces the developer */}
       <group position={[0, TABLE_Y, 0.52]}>
-        <mesh geometry={g.base} material={m.alu} position={[0, 0.0095, 0]} castShadow receiveShadow />
-        <mesh geometry={g.deck} material={own.keys} position={[0, 0.0169, 0.035]} rotation={[-Math.PI / 2, 0, Math.PI]} />
-        <mesh geometry={g.pad} material={m.alu} position={[0, 0.0168, -0.065]} />
-        <group position={[0, 0.016, 0.116]} rotation={[0.3, 0, 0]}>
-          <mesh geometry={g.lid} material={m.alu} position={[0, 0.1125, 0]} castShadow />
-          <mesh geometry={g.screen} position={[0, 0.114, -0.0046]} rotation={[0, Math.PI, 0]}>
-            <meshBasicMaterial map={editor.tex} toneMapped={false} />
-          </mesh>
-        </group>
+        <MacBook screen={editor.tex} />
       </group>
 
-      {/* on the desk */}
-      <group position={[0.36, TABLE_Y, 0.74]} rotation={[0, 0.5, 0]}>
+      {/* on the desk; the developer picks the mug up now and then */}
+      <group ref={holdMug} position={MUG_AT}>
         <mesh geometry={g.mug} material={m.ceramic} castShadow receiveShadow />
-        <mesh geometry={g.handle} material={m.ceramic} position={[0.041, 0.046, 0]} rotation={[0, 0, -Math.PI * 0.575]} castShadow />
+        <mesh geometry={g.handle} material={m.ceramic} position={[0.026, 0.046, 0.0317]} rotation={[0, -0.884, -Math.PI * 0.575]} castShadow />
         <mesh geometry={g.coffee} material={own.coffee} position={[0, 0.078, 0]} rotation={[-Math.PI / 2, 0, 0]} />
       </group>
-      <group position={[0.4, TABLE_Y, 0.45]} rotation={[0, -0.25, 0]}>
+      <group position={[-0.36, TABLE_Y, 0.44]} rotation={[0, 0.22, 0]}>
         <mesh geometry={g.book} material={own.cover} position={[0, 0.007, 0]} castShadow receiveShadow />
         <mesh geometry={g.pen} material={m.steel} position={[0.02, 0.019, 0]} rotation={[Math.PI / 2, 0, 0.3]} castShadow />
       </group>
-      <mesh geometry={g.phone} material={m.plastic} position={[0.27, TABLE_Y + 0.004, 0.42]} rotation={[0, 0.15, 0]} castShadow />
+      <mesh geometry={g.phone} material={m.plastic} position={[0.47, TABLE_Y + 0.004, 0.55]} rotation={[0, -0.2, 0]} castShadow />
       <group position={[-0.4, TABLE_Y, 0.72]} scale={0.74}>
         <mesh geometry={g.pot} material={m.ceramic} castShadow receiveShadow />
         <mesh geometry={g.soil} material={own.soil} position={[0, 0.097, 0]} rotation={[-Math.PI / 2, 0, 0]} />

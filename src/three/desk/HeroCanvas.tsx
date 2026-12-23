@@ -93,7 +93,7 @@ export default function HeroCanvas({ dark, onReady }: { dark: boolean; onReady?:
         gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
         style={{ pointerEvents: "none" }}
       >
-        <Studio intensity={dark ? 0.42 : 0.74} />
+        <Studio intensity={dark ? 0.26 : 0.4} />
         <directionalLight
           position={[-4.5, 7, 5.5]}
           intensity={dark ? 1 : 2.2}

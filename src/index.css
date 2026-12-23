@@ -184,7 +184,7 @@
 }
 
 /* Glows and slide-in cards may not widen the page. */
-[data-section] { overflow-x: clip; }
+html:not(.mode-minimal) [data-section] { overflow-x: clip; }
 
 /* ---------- 3D mode ----------
    The WebGL scene sits behind the page, so section backgrounds go transparent
@@ -252,7 +252,7 @@
    --stage-w must match the stage layout in src/three/Scene3D.tsx. */
 @media (max-width: 1023.98px) {
   .mode-3d [data-section][id]:not(#home),
-  .mode-3d #about { padding-top: 27vh; }
+  .mode-3d #about { padding-top: 29vh; }
   .mode-3d #skills-summary { padding-top: 38vh; }
 }
 @media (min-width: 1024px) {

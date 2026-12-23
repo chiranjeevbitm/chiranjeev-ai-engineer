@@ -1,5 +1,5 @@
-// The developer at work with the office behind him. Shared by the Minimal hero
-// and the Deloitte stop of the 3D mode.
+// The developer at work with or without the office tower behind. Shared by
+// the Minimal hero and the 3D mode.
 import { Suspense, useEffect, useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import Developer from "./Developer";
@@ -7,16 +7,19 @@ import { Tower } from "./Tower";
 import { Workspace } from "./Workspace";
 import { disposeDeskMats, makeDeskMats, paintDeskMats } from "./materials";
 import type { V3 } from "../kit";
+import { DeskLink } from "./link";
 
 interface Props {
   dark: boolean;
   still?: boolean;
-  /** Placement of the tower relative to the desk. */
-  tower: { p: V3; r?: number; s?: number };
+  /** Placement of the office tower relative to the desk; none without it. */
+  tower?: { p: V3; r?: number; s?: number };
   desk?: { p?: V3; r?: number; s?: number };
   /** On the 3D-mode platform: no extra lights (a changing light count recompiles
       every shader) and no painted contact shadows past the platform edge. */
   staged?: boolean;
+  /** True while a visitor should be greeted with a wave. */
+  greet?: () => boolean;
   onReady?: () => void;
 }
 
@@ -55,8 +58,9 @@ function Ready({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
-export default function DeskScene({ dark, still = false, tower, desk = {}, staged = false, onReady }: Props) {
+export default function DeskScene({ dark, still = false, tower, desk = {}, staged = false, greet, onReady }: Props) {
   const m = useMemo(() => makeDeskMats(), []);
+  const link = useMemo(() => new DeskLink(), []);
   useLayoutEffect(() => paintDeskMats(m, dark), [m, dark]);
   useEffect(() => () => disposeDeskMats(m), [m]);
 
@@ -65,18 +69,20 @@ export default function DeskScene({ dark, still = false, tower, desk = {}, stage
       <group position={desk.p} rotation={[0, desk.r ?? 0, 0]} scale={desk.s ?? 1}>
         <Contact p={[0, 0.004, 0.05]} s={[1.5, 1.5]} o={dark ? 0.5 : 0.28} />
         {!staged && <Contact p={[0, 0.003, 0.6]} s={[2.4, 1.3]} o={dark ? 0.4 : 0.16} />}
-        <Workspace m={m} still={still} />
+        <Workspace m={m} still={still} link={link} />
         <Suspense fallback={null}>
-          <Developer still={still} />
+          <Developer still={still} link={link} greet={greet} />
           <Ready onReady={onReady} />
         </Suspense>
         {dark && !staged && <pointLight position={[0, 1.02, 0.42]} intensity={0.35} distance={1.4} color="#9fc6ff" />}
         {dark && !staged && <pointLight position={[-0.51, 1.1, 0.72]} intensity={0.9} distance={2} color="#ffd9a0" />}
       </group>
-      <group position={tower.p} rotation={[0, tower.r ?? 0, 0]} scale={tower.s ?? 1}>
-        {!staged && <Contact p={[0, 0.002, 0.1]} s={[6.4, 5.4]} o={dark ? 0.5 : 0.22} />}
-        <Tower m={m} dark={dark} still={still} />
-      </group>
+      {tower && (
+        <group position={tower.p} rotation={[0, tower.r ?? 0, 0]} scale={tower.s ?? 1}>
+          {!staged && <Contact p={[0, 0.002, 0.1]} s={[6.4, 5.4]} o={dark ? 0.5 : 0.22} />}
+          <Tower m={m} dark={dark} still={still} />
+        </group>
+      )}
     </>
   );
 }

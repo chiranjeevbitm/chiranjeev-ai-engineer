@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { MOTION, REDUCED, seeded, useColors, useLive, useMats, type V3 } from "./kit";
+import { stage } from "./input";
 import DeskScene from "./desk/DeskScene";
 import { Drum, Many, Obj, Rods, Slab, type Place, type Rod } from "./real";
 import { SANS, cached, paint, roundRect, tube, usePrint } from "./surfaces";
@@ -24,6 +25,15 @@ export function Office({ onReady }: { onReady: () => void }) {
     />
   );
 }
+
+// ---- Hello and goodbye: the developer at the desk --------------------------
+export function AtTheDesk() {
+  const c = useColors();
+  return (
+    <DeskScene dark={c.additive} still={REDUCED} staged desk={{ p: [-0.05, 0, -0.35], r: -0.5, s: 1.62 }} greet={saysGoodbye} />
+  );
+}
+const saysGoodbye = () => stage.active === "contact";
 
 // ---- Tredence: a supermarket bay, a shelf scanner and a cart ---------------
 const SHELVES = [0.16, 0.6, 1.04, 1.48];

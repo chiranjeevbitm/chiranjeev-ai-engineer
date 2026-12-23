@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { MOTION, REDUCED, clamp, seeded, smooth, smoothstep, useColors, useLive, useMats, type V3 } from "./kit";
-import { Drum, Many, Obj, Rods, Slab, Turned, type Place, type Rod } from "./real";
+import { Drum, Many, Obj, Slab, Turned, type Place } from "./real";
 import { SANS, cached, roundRect, tube, usePrint } from "./surfaces";
 
 const HALF_PI = Math.PI / 2;
@@ -515,55 +515,6 @@ export function Github() {
       <Slab m={m.steel} d={[2.76, 0.1, 0.88]} b={0.02} p={[0, 0.25, 0]} />
       <instancedMesh ref={cells} args={[cached("cell", () => new THREE.BoxGeometry(1, 1, 1)), m.tint, CELLS]} castShadow receiveShadow frustumCulled={false} />
       <mesh geometry={PANEL(1.3, 0.12)} material={plate} position={[0, 0.1, 0.5765]} />
-    </group>
-  );
-}
-
-// ---- Contact: letters going out, around the robot that waves goodbye -------
-const FOLD = () =>
-  cached("dart", () => {
-    // A folded paper dart: two wings and a keel, nose toward +z.
-    const v = [
-      [0, 0, 0.34], [-0.2, 0.02, -0.26], [-0.02, 0, -0.26],
-      [0, 0, 0.34], [0.02, 0, -0.26], [0.2, 0.02, -0.26],
-      [0, 0, 0.34], [-0.02, 0, -0.26], [0, -0.09, -0.24],
-      [0, 0, 0.34], [0, -0.09, -0.24], [0.02, 0, -0.26],
-    ].flat();
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
-    g.computeVertexNormals();
-    return g;
-  });
-const FLAP: Rod[] = [
-  [[-0.31, 0.21, 0.012], [0, -0.02, 0.012], 0.004],
-  [[0.31, 0.21, 0.012], [0, -0.02, 0.012], 0.004],
-];
-
-export function ContactExtras() {
-  const m = useMats();
-  const root = useRef<THREE.Group>(null);
-  const plane = useRef<THREE.Group>(null);
-
-  useLive(root, (t) => {
-    // The dart glides round the robot, banking into the turn.
-    const a = t * 0.5 * MOTION;
-    const p = plane.current!;
-    p.position.set(Math.cos(a) * 1.5, 1.5 + Math.sin(a * 2) * 0.22, Math.sin(a) * 1.5);
-    p.rotation.set(-Math.cos(a * 2) * 0.2, -a, 0.35, "YXZ");
-  });
-
-  return (
-    <group ref={root}>
-      <group ref={plane}>
-        <Obj g={FOLD()} m={m.paper} />
-      </group>
-      <group position={[-1.05, 0.02, 0.85]} rotation={[-HALF_PI + 0.06, 0, 0.5]}>
-        <Slab m={m.paper} d={[0.62, 0.42, 0.02]} b={0.006} />
-        <Rods m={m.stone} list={FLAP} />
-        <group position={[0, -0.02, 0.01]} rotation={[HALF_PI, 0, 0]}>
-          <Drum m={m.accA} rad={0.04} h={0.012} b={0.004} />
-        </group>
-      </group>
     </group>
   );
 }
