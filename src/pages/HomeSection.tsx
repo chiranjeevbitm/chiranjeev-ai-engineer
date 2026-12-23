@@ -33,7 +33,7 @@ export default function HomeSection({ onNavigate }: Props) {
 
   const impactStats = [
     { value: "1000+", label: "AI Practitioners Trained", icon: "🎓" },
-    { value: "$5M+", label: "Pipeline Opportunity", icon: "💰" },
+    { value: "10+", label: "POCs and Pipelines Built", icon: "🧩" },
     { value: "500+", label: "Developers Served (Revit)", icon: "🚀" },
     { value: "50%", label: "Proposal Time Reduction", icon: "⚡" },
   ];
@@ -190,7 +190,7 @@ export default function HomeSection({ onNavigate }: Props) {
                 <div className="space-y-4 pt-1">
               <p>
                 Led the GenAI COE Incubator — shipping production pipelines for RAG, multi-agent frameworks, and MCP (server/client) deployments. 
-                Architected an RFP Automation System that cut proposal turnaround from 4 weeks to 2 weeks for a client — part of an initial ~$1M engagement with a $5M+ pipeline forecast.
+                Architected an RFP Automation System that cut proposal turnaround from 4 weeks to 2 weeks for a client.
               </p>
               <p>
                 Built a <strong className="text-[var(--on-surface)]">Copilot Core SDK</strong> — a production-grade, async, multi-tenant agentic engine featuring the OPEV Loop, verified_by clause, Kahn's Algorithm Scheduler, and lossless context management. 
