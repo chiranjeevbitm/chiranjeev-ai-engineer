@@ -1,553 +1,568 @@
-// Backdrops for skills, awards, writing, projects, open source and contact.
-// Floor is y = 0; everything fits inside a radius of about 1.7.
+// Skills, awards, writing, projects, open source and contact. Floor is y = 0;
+// everything fits inside a radius of about 1.7.
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { GEO, MOTION, clamp, seeded, smooth, smoothstep, useColors, useLive, useMats, type V3 } from "./kit";
-import { Ball, Box, Cone, Cyl, Limb, Part, Ring } from "./parts";
+import { MOTION, REDUCED, clamp, seeded, smooth, smoothstep, useColors, useLive, useMats, type V3 } from "./kit";
+import { Drum, Many, Obj, Rods, Slab, Turned, type Place, type Rod } from "./real";
+import { SANS, cached, roundRect, tube, usePrint } from "./surfaces";
 
 const HALF_PI = Math.PI / 2;
 const TAU = Math.PI * 2;
 const dummy = new THREE.Object3D();
-const tmpColor = new THREE.Color();
-const UNLIT = new THREE.Color(0x000000);
 
-// ---- Skills: a chip on a board, driving a small neural network -------------
-const LAYERS = [4, 5, 5, 3];
-const NET_NODES: V3[] = [];
-const NET_LAYER: number[] = [];
-LAYERS.forEach((n, l) => {
-  for (let i = 0; i < n; i++) {
-    NET_NODES.push([-0.96 + l * 0.64, 1.62 + (i - (n - 1) / 2) * 0.32, (l % 2 ? 0.12 : -0.12)]);
-    NET_LAYER.push(l);
-  }
-});
-const NET_EDGES: [number, number][] = [];
+// ---- Skills: an AI accelerator, opened up ----------------------------------
+const CAPS: Place[] = [];
+const COILS: Place[] = [];
+const PINS: Place[] = [];
 {
-  let start = 0;
-  for (let l = 0; l < LAYERS.length - 1; l++) {
-    const next = start + LAYERS[l];
-    for (let a = 0; a < LAYERS[l]; a++) for (let b = 0; b < LAYERS[l + 1]; b++) NET_EDGES.push([start + a, next + b]);
-    start = next;
+  const r = seeded(17);
+  for (let i = 0; i < 70; i++) {
+    const x = (r() - 0.5) * 2.3;
+    const z = (r() - 0.5) * 1.55;
+    if (Math.abs(x) < 0.68 && Math.abs(z) < 0.68) continue;
+    if (Math.abs(x) > 0.86 && Math.abs(z) < 0.62) continue;
+    CAPS.push({ p: [x, 0.125, z], r: [0, r() > 0.5 ? HALF_PI : 0, 0], color: r() > 0.4 ? "#b08d62" : "#2a2c30" });
   }
+  for (const x of [-1.04, 1.04]) for (let k = 0; k < 5; k++) COILS.push({ p: [x, 0.165, -0.48 + k * 0.24] });
+  for (let i = 0; i < 34; i++) PINS.push({ p: [-0.83 + i * 0.05, 0.08, 0.905] });
 }
-const PULSES = 8;
-const PINS = 28;
+const MEMORY: V3[] = [[-0.36, 0, -0.17], [-0.36, 0, 0.17], [0.36, 0, -0.17], [0.36, 0, 0.17]];
 
 export function Skills() {
   const m = useMats();
-  const c = useColors();
   const root = useRef<THREE.Group>(null);
-  const net = useRef<THREE.Group>(null);
-  const nodes = useRef<THREE.InstancedMesh>(null);
-  const pins = useRef<THREE.InstancedMesh>(null);
-  const pulses = useRef<THREE.Group>(null);
-  const die = useRef<THREE.Mesh>(null);
-  const tick = useRef(-1);
-  const tones = useMemo(() => ({ on: new THREE.Color(c.glow), mid: new THREE.Color(c.core), off: new THREE.Color(c.dark) }), [c]);
-
-  const edges = useMemo(() => {
-    const pos = new Float32Array(NET_EDGES.length * 6);
-    NET_EDGES.forEach(([a, b], i) => {
-      pos.set(NET_NODES[a], i * 6);
-      pos.set(NET_NODES[b], i * 6 + 3);
-    });
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    return g;
-  }, []);
-  useEffect(() => () => edges.dispose(), [edges]);
-
-  useLayoutEffect(() => {
-    const im = nodes.current!;
-    NET_NODES.forEach((p, i) => {
-      dummy.position.set(p[0], p[1], p[2]);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(0.15);
-      dummy.updateMatrix();
-      im.setMatrixAt(i, dummy.matrix);
-      im.setColorAt(i, UNLIT);
-    });
-    im.instanceMatrix.needsUpdate = true;
-
-    // Pins on all four sides of the chip: one draw call.
-    const pm = pins.current!;
-    const perSide = PINS / 4;
-    for (let i = 0; i < PINS; i++) {
-      const side = Math.floor(i / perSide);
-      const u = ((i % perSide) - (perSide - 1) / 2) * 0.15;
-      const edge = 0.62;
-      if (side < 2) dummy.position.set(u, 0.16, side === 0 ? edge : -edge);
-      else dummy.position.set(side === 2 ? edge : -edge, 0.16, u);
-      dummy.rotation.set(0, side < 2 ? 0 : HALF_PI, 0);
-      dummy.scale.set(0.06, 0.04, 0.2);
-      dummy.updateMatrix();
-      pm.setMatrixAt(i, dummy.matrix);
-    }
-    pm.instanceMatrix.needsUpdate = true;
-  }, []);
-
-  useLayoutEffect(() => {
-    tick.current = -1; // repaint the nodes after a palette change
-  }, [tones]);
+  const lid = useRef<THREE.Group>(null);
+  const die = useRef<THREE.Group>(null);
+  const pcb = usePrint(
+    1024,
+    704,
+    (g, w, h) => {
+      g.fillStyle = "#12382f";
+      g.fillRect(0, 0, w, h);
+      const r = seeded(5);
+      g.lineJoin = "round";
+      for (let i = 0; i < 150; i++) {
+        // Traces run straight, turn at 45 degrees, and end in a via.
+        let x = r() * w;
+        let y = r() * h;
+        g.strokeStyle = `rgba(${70 + r() * 30},${150 + r() * 40},120,0.5)`;
+        g.lineWidth = 1.5 + r() * 2;
+        g.beginPath();
+        g.moveTo(x, y);
+        for (let k = 0; k < 3; k++) {
+          const a = Math.round(r() * 8) * (Math.PI / 4);
+          const l = 30 + r() * 110;
+          x += Math.cos(a) * l;
+          y += Math.sin(a) * l;
+          g.lineTo(x, y);
+        }
+        g.stroke();
+        g.fillStyle = "#c9a866";
+        g.beginPath();
+        g.arc(x, y, 4, 0, TAU);
+        g.fill();
+      }
+      g.fillStyle = "rgba(240,245,242,0.85)";
+      g.font = `600 20px ${SANS}`;
+      g.fillText("CK-AI  REV 5", 40, 44);
+    },
+    0.45,
+    0.1,
+  );
+  const top = usePrint(
+    512,
+    512,
+    (g, w, h) => {
+      g.fillStyle = "#cfd2d5";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "rgba(255,255,255,0.35)";
+      for (let y = 0; y < h; y += 3) {
+        g.beginPath();
+        g.moveTo(0, y);
+        g.lineTo(w, y);
+        g.stroke();
+      }
+      g.fillStyle = "#4b5057";
+      g.textAlign = "center";
+      g.font = `650 60px ${SANS}`;
+      g.fillText("GenAI", w / 2, h / 2 - 6);
+      g.font = `500 26px ${SANS}`;
+      g.fillText("Agents  RAG  MCP", w / 2, h / 2 + 42);
+    },
+    0.34,
+    0.85,
+  );
+  const silicon = usePrint(
+    256,
+    256,
+    (g, w, h) => {
+      g.fillStyle = "#2b3350";
+      g.fillRect(0, 0, w, h);
+      const r = seeded(3);
+      for (let x = 6; x < w - 8; x += 31)
+        for (let y = 6; y < h - 8; y += 25) {
+          g.fillStyle = `hsl(${205 + r() * 60},${30 + r() * 25}%,${30 + r() * 26}%)`;
+          g.fillRect(x, y, 27, 21);
+        }
+    },
+    0.18,
+    0.7,
+  );
 
   useLive(root, (t) => {
-    // The turntable already sweeps with the scroll; the net only sways, so its
-    // layers never end up edge-on to the camera.
-    net.current!.rotation.y = Math.sin(t * 0.4) * 0.22 * MOTION;
-
-    // An activation wave runs through the layers a few times a second.
-    const step = Math.floor(t * 8);
-    if (step !== tick.current) {
-      tick.current = step;
-      const im = nodes.current!;
-      const front = (t * 1.4) % (LAYERS.length + 1);
-      for (let i = 0; i < NET_NODES.length; i++) {
-        const d = Math.abs(NET_LAYER[i] + 0.5 - front);
-        const lit = d < 0.7 && (i * 7 + step) % 5 !== 0;
-        im.setColorAt(i, lit ? (i % 4 === 0 ? tones.mid : tones.on) : tones.off);
-      }
-      im.instanceColor!.needsUpdate = true;
-    }
-
-    pulses.current!.children.forEach((p, i) => {
-      const cycle = t * 0.7 * MOTION + i * 0.37;
-      const [a, b] = NET_EDGES[(Math.floor(cycle) * 13 + i * 11) % NET_EDGES.length];
-      const f = cycle % 1;
-      p.position.set(
-        NET_NODES[a][0] + (NET_NODES[b][0] - NET_NODES[a][0]) * f,
-        NET_NODES[a][1] + (NET_NODES[b][1] - NET_NODES[a][1]) * f,
-        NET_NODES[a][2] + (NET_NODES[b][2] - NET_NODES[a][2]) * f,
-      );
-    });
-    die.current!.scale.setScalar(0.5 + Math.sin(t * 3) * 0.03 * MOTION);
+    // The heat spreader lifts off as you scroll, showing the silicon under it.
+    const open = smoothstep(smooth.progress, 0.05, 0.6);
+    lid.current!.position.y = 0.3 + open * 0.95 + Math.sin(t * 1.1) * 0.012 * MOTION * open;
+    lid.current!.rotation.z = open * 0.12;
+    die.current!.position.y = open * 0.24;
   });
 
   return (
-    <group ref={root}>
-      {/* board and chip */}
-      <Box m={m.accB} p={[0, 0.04, 0]} s={[2.3, 0.08, 1.9]} />
-      {([[-0.9, 0.55], [0.9, 0.55], [-0.9, -0.55], [0.9, -0.55]] as const).map(([x, z], i) => (
-        <group key={i}>
-          <Limb m={m.gold} a={[x * 0.72, 0.085, z]} b={[x, 0.085, z]} t={0.025} square />
-          <Cyl m={m.gold} p={[x, 0.1, z]} s={[0.12, 0.04, 0.12]} />
-        </group>
+    <group ref={root} scale={1.08}>
+      {[[-1.12, -0.76], [1.12, -0.76], [-1.12, 0.72], [1.12, 0.72]].map(([x, z]) => (
+        <Drum key={`${x}${z}`} m={m.gold} rad={0.035} h={0.07} p={[x, 0, z]} />
       ))}
-      <Box m={m.dark} p={[0, 0.2, 0]} s={[1.1, 0.2, 1.1]} />
-      <instancedMesh ref={pins} args={[GEO.box, m.gold, PINS]} />
-      <mesh ref={die} geometry={GEO.box} material={m.glow} position={[0, 0.31, 0]} scale={[0.5, 0.02, 0.5]} />
-      <Limb m={m.glow} a={[0, 0.32, 0]} b={[0, 0.82, 0]} t={0.03} />
-      <Ring m={m.ring2} p={[0, 0.84, 0]} s={0.3} />
+      <Slab m={m.rubber} d={[2.5, 0.05, 1.76]} b={0.01} p={[0, 0.082, 0]} />
+      <mesh geometry={cached("pcbTop", () => new THREE.PlaneGeometry(2.49, 1.75).rotateX(-HALF_PI))} material={pcb} position={[0, 0.1085, 0]} receiveShadow />
+      <Many g={cached("smd", () => new THREE.BoxGeometry(0.05, 0.035, 0.028))} m={m.tint} list={CAPS} />
+      <Many g={cached("coil", () => new THREE.BoxGeometry(0.17, 0.115, 0.17))} m={m.steel} list={COILS} />
+      <Many g={cached("finger", () => new THREE.BoxGeometry(0.034, 0.012, 0.09))} m={m.gold} list={PINS} />
 
-      {/* the network */}
-      <group ref={net}>
-        <lineSegments geometry={edges} material={m.line} />
-        <instancedMesh ref={nodes} args={[GEO.sphere, m.lamp, NET_NODES.length]} />
-        <group ref={pulses}>
-          {Array.from({ length: PULSES }, (_, i) => (
-            <Ball key={i} m={m.glow} s={0.07} />
-          ))}
-        </group>
+      {/* package substrate, interposer, die and memory stacks */}
+      <Slab m={m.accB} d={[1.22, 0.05, 1.22]} b={0.012} p={[0, 0.137, 0]} />
+      <group ref={die}>
+        <Slab m={m.steel} d={[0.98, 0.026, 0.76]} b={0.005} p={[0, 0.18, 0]} />
+        <mesh geometry={cached("die", () => new THREE.BoxGeometry(0.42, 0.04, 0.6))} material={silicon} position={[0, 0.215, 0]} castShadow receiveShadow />
+        {MEMORY.map((p, i) => (
+          <Slab key={i} m={m.black} d={[0.22, 0.05, 0.29]} b={0.006} p={[p[0], 0.219, p[2]]} />
+        ))}
+      </group>
+      <group ref={lid} position={[0, 0.3, 0]}>
+        <Slab m={m.alu} d={[1.12, 0.06, 1.12]} b={0.02} />
+        <Slab m={m.alu} d={[0.9, 0.03, 0.9]} b={0.012} p={[0, 0.04, 0]} />
+        <mesh geometry={cached("lidTop", () => new THREE.PlaneGeometry(0.86, 0.86).rotateX(-HALF_PI))} material={top} position={[0, 0.0565, 0]} receiveShadow />
       </group>
     </group>
   );
 }
 
-// ---- Awards: a trophy on the podium, with confetti -------------------------
-const CONFETTI = 44;
-const FLAKES = (() => {
-  const r = seeded(71);
-  return Array.from({ length: CONFETTI }, () => ({
-    x: (r() - 0.5) * 2.6,
-    z: (r() - 0.5) * 2.0,
-    phase: r(),
-    speed: 0.16 + r() * 0.2,
-    spin: 1.5 + r() * 3,
-    tone: Math.floor(r() * 5),
-  }));
-})();
+// ---- Awards: a cup and two glass awards on plinths -------------------------
+const CUP: [number, number][] = [
+  [0, 0], [0.17, 0], [0.175, 0.015], [0.165, 0.035], [0.09, 0.06], [0.045, 0.11], [0.034, 0.19], [0.05, 0.235], [0.05, 0.255], [0.036, 0.28],
+  [0.07, 0.32], [0.16, 0.39], [0.225, 0.5], [0.25, 0.64], [0.258, 0.78], [0.272, 0.8], [0.268, 0.812], [0.246, 0.8], [0.236, 0.64], [0.205, 0.5], [0.12, 0.38], [0, 0.35],
+];
+const EAR: V3[] = [[0.245, 0.72, 0], [0.34, 0.75, 0], [0.4, 0.67, 0], [0.37, 0.54, 0], [0.28, 0.47, 0], [0.19, 0.45, 0]];
+
+function Plinth({ w, h, p }: { w: number; h: number; p: V3 }) {
+  const m = useMats();
+  return (
+    <group position={p}>
+      <Slab m={m.stone} d={[w + 0.08, 0.06, w + 0.08]} b={0.01} p={[0, 0.03, 0]} />
+      <Slab m={m.stone} d={[w, h - 0.09, w]} b={0.012} p={[0, h / 2, 0]} />
+      <Slab m={m.stone} d={[w + 0.06, 0.05, w + 0.06]} b={0.01} p={[0, h - 0.025, 0]} />
+    </group>
+  );
+}
+
+function GlassAward({ p }: { p: V3 }) {
+  const m = useMats();
+  const g = cached("glassAward", () => new THREE.CylinderGeometry(0.075, 0.13, 0.46, 6).toNonIndexed().scale(1, 1, 0.55));
+  useLayoutEffect(() => g.computeVertexNormals(), [g]);
+  return (
+    <group position={p}>
+      <Slab m={m.black} d={[0.3, 0.06, 0.2]} b={0.012} p={[0, 0.03, 0]} />
+      <mesh geometry={g} material={m.crystal} position={[0, 0.29, 0]} castShadow />
+      <Slab m={m.accA} d={[0.09, 0.09, 0.01]} b={0.004} p={[0, 0.33, 0]} r={[0, 0, Math.PI / 4]} />
+    </group>
+  );
+}
 
 export function Awards() {
   const m = useMats();
-  const c = useColors();
   const root = useRef<THREE.Group>(null);
-  const trophy = useRef<THREE.Group>(null);
-  const star = useRef<THREE.Mesh>(null);
-  const confetti = useRef<THREE.InstancedMesh>(null);
-
-  useLayoutEffect(() => {
-    const im = confetti.current!;
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    const tones = [c.glow, c.core, c.ring2, c.sky, "#f2c14e"].map((hex) => new THREE.Color(hex));
-    FLAKES.forEach((f, i) => im.setColorAt(i, tones[f.tone]));
-    im.instanceColor!.needsUpdate = true;
-  }, [c]);
+  const cup = useRef<THREE.Group>(null);
+  const plate = usePrint(
+    256,
+    80,
+    (g, w, h) => {
+      g.fillStyle = "#d8b974";
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = "#4a3a1c";
+      g.textAlign = "center";
+      g.font = `650 28px ${SANS}`;
+      g.fillText("Chiranjeev Kumar", w / 2, 50);
+    },
+    0.35,
+    0.6,
+  );
 
   useLive(root, (t) => {
-    const tr = trophy.current!;
-    tr.rotation.y = t * 0.5 * MOTION + smooth.progress * 2;
-    tr.position.y = 0.72 + Math.sin(t * 1.4) * 0.03 * MOTION + smoothstep(smooth.progress, 0.2, 0.9) * 0.22;
-    star.current!.rotation.y = -t * 2 * MOTION;
-    star.current!.position.y = 1.22 + Math.sin(t * 2.2) * 0.04 * MOTION;
-
-    const im = confetti.current!;
-    FLAKES.forEach((f, i) => {
-      const fall = (f.phase + t * f.speed * MOTION) % 1;
-      dummy.position.set(f.x + Math.sin(t * 1.3 + i) * 0.08, 2.7 - fall * 2.7, f.z);
-      dummy.rotation.set(t * f.spin, i, t * f.spin * 0.6);
-      // Flakes shrink away as they reach the floor, so the loop has no pop.
-      dummy.scale.setScalar(0.07 * Math.min(1, fall * 8, (1 - fall) * 5));
-      dummy.updateMatrix();
-      im.setMatrixAt(i, dummy.matrix);
-    });
-    im.instanceMatrix.needsUpdate = true;
+    cup.current!.rotation.y = Math.sin(t * 0.35) * 0.5 * MOTION + (smooth.progress - 0.5) * 0.8;
   });
 
   return (
     <group ref={root}>
-      {/* podium */}
-      <Box m={m.body} p={[0, 0.35, -0.1]} s={[0.8, 0.7, 0.8]} />
-      <Box m={m.body} p={[-0.8, 0.24, -0.1]} s={[0.8, 0.48, 0.8]} />
-      <Box m={m.body} p={[0.8, 0.16, -0.1]} s={[0.8, 0.32, 0.8]} />
-      <Box m={m.glow} p={[0, 0.5, 0.305]} s={[0.36, 0.06, 0.01]} />
-      <Box m={m.core} p={[-0.8, 0.32, 0.305]} s={[0.26, 0.05, 0.01]} />
-      <Box m={m.sky} p={[0.8, 0.2, 0.305]} s={[0.18, 0.05, 0.01]} />
-      <Box m={m.dark} p={[0, 0.02, -0.1]} s={[2.6, 0.04, 1.0]} />
-
-      {/* trophy */}
-      <group ref={trophy} position={[0, 0.72, -0.1]}>
-        <Box m={m.dark} p={[0, 0.06, 0]} s={[0.4, 0.12, 0.4]} />
-        <Cyl m={m.gold} p={[0, 0.17, 0]} s={[0.26, 0.06, 0.26]} />
-        <Cyl m={m.gold} p={[0, 0.34, 0]} s={[0.09, 0.3, 0.09]} />
-        <Part g={GEO.cup} m={m.gold} p={[0, 0.74, 0]} s={[0.56, 0.52, 0.56]} />
-        <Cyl m={m.gold} p={[0, 1.01, 0]} s={[0.6, 0.03, 0.6]} />
-        <Part g={GEO.arc} m={m.gold} p={[0.3, 0.76, 0]} s={0.17} r={[0, 0, -HALF_PI]} />
-        <Part g={GEO.arc} m={m.gold} p={[-0.3, 0.76, 0]} s={0.17} r={[0, 0, HALF_PI]} />
-        <mesh ref={star} geometry={GEO.oct} material={m.glow} position={[0, 1.22, 0]} scale={[0.26, 0.34, 0.26]} />
+      <Plinth w={0.72} h={0.92} p={[0, 0, -0.2]} />
+      <Plinth w={0.56} h={0.6} p={[-0.94, 0, 0.12]} />
+      <Plinth w={0.56} h={0.44} p={[0.94, 0, 0.2]} />
+      <group position={[0, 0.92, -0.2]}>
+        <Turned m={m.walnut} pts={[[0, 0], [0.25, 0], [0.255, 0.02], [0.235, 0.04], [0.225, 0.14], [0.2, 0.17], [0, 0.17]]} />
+        <mesh geometry={cached("cupPlate", () => new THREE.CylinderGeometry(0.234, 0.24, 0.07, 32, 1, true, -0.42, 0.84))} material={plate} position={[0, 0.09, 0]} />
+        <group ref={cup} position={[0, 0.17, 0]}>
+          <Turned m={m.gold} pts={CUP} seg={96} />
+          <Obj g={tube(EAR, 0.017)} m={m.gold} />
+          <Obj g={tube(EAR, 0.017)} m={m.gold} r={[0, Math.PI, 0]} />
+        </group>
       </group>
-
-      {/* runners-up */}
-      <group position={[-0.8, 0.48, -0.1]}>
-        <Cyl m={m.accC} p={[0, 0.2, 0]} s={[0.06, 0.4, 0.06]} />
-        <Part g={GEO.hex} m={m.accC} p={[0, 0.48, 0]} s={[0.34, 0.06, 0.34]} r={[HALF_PI, 0, 0]} />
-      </group>
-      <group position={[0.8, 0.32, -0.1]}>
-        <Cyl m={m.accB} p={[0, 0.17, 0]} s={[0.06, 0.34, 0.06]} />
-        <Part g={GEO.hex} m={m.accB} p={[0, 0.42, 0]} s={[0.3, 0.06, 0.3]} r={[HALF_PI, 0, 0]} />
-      </group>
-
-      <instancedMesh ref={confetti} args={[GEO.box, m.tint, CONFETTI]} frustumCulled={false} />
+      <GlassAward p={[-0.94, 0.6, 0.12]} />
+      <GlassAward p={[0.94, 0.44, 0.2]} />
     </group>
   );
 }
 
-// ---- Writing & reach: posts circling a globe, a signal going out -----------
-const GLOBE: V3 = [0, 1.45, 0];
-const PIN_COUNT = 9;
-const GLOBE_PINS: V3[] = (() => {
-  const r = seeded(97);
-  return Array.from({ length: PIN_COUNT }, () => {
-    const u = r() * 2 - 1;
-    const a = r() * TAU;
-    const s = Math.sqrt(1 - u * u);
-    return [s * Math.cos(a) * 0.72, u * 0.72, s * Math.sin(a) * 0.72] as V3;
-  });
-})();
-const POSTS = 4;
+// ---- Writing & reach: a desk globe and printed articles --------------------
+const MERIDIAN: V3[] = Array.from({ length: 15 }, (_, i) => {
+  const a = -HALF_PI + (i / 14) * Math.PI;
+  return [Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0];
+});
+
+function article(title: string[], tone: string) {
+  return (g: CanvasRenderingContext2D, w: number, h: number) => {
+    g.fillStyle = "#fbfaf6";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#1e242d";
+    g.font = `700 34px ${SANS}`;
+    title.forEach((l, i) => g.fillText(l, 34, 64 + i * 40));
+    g.fillStyle = tone;
+    g.fillRect(34, 80 + title.length * 40, w - 68, 130);
+    g.fillStyle = "#b4b6ba";
+    for (let y = 240 + title.length * 40; y < h - 40; y += 20) g.fillRect(34, y, w - 68 - ((y * 7) % 60), 7);
+  };
+}
 
 export function Presence() {
   const m = useMats();
   const root = useRef<THREE.Group>(null);
-  const globe = useRef<THREE.Group>(null);
-  const posts = useRef<THREE.Group>(null);
-  const waves = useRef<THREE.Group>(null);
+  const ball = useRef<THREE.Mesh>(null);
+  const one = usePrint(360, 500, article(["Agents that", "finish the job"], "#c9d8e6"), 0.9);
+  const two = usePrint(360, 500, article(["RAG, with", "receipts"], "#e6d6c4"), 0.9);
+  const earth = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.42 }), []);
+  useEffect(() => {
+    let gone = false;
+    const map = new THREE.TextureLoader().load("/models/globe.webp", (tex) => {
+      if (gone) return;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      earth.map = tex;
+      earth.needsUpdate = true;
+    });
+    return () => {
+      gone = true;
+      map.dispose();
+      earth.dispose();
+    };
+  }, [earth]);
 
   useLive(root, (t) => {
-    globe.current!.rotation.y = t * 0.25 * MOTION + smooth.progress * 2.5;
-    posts.current!.rotation.y = -t * 0.3 * MOTION - smooth.progress * 1.5;
-    posts.current!.children.forEach((p, i) => {
-      p.position.y = (i % 2 ? 0.28 : -0.28) + Math.sin(t * 1.2 + i * 1.6) * 0.07 * MOTION;
-    });
-    // Rings widen away from the antenna and restart.
-    waves.current!.children.forEach((w, i) => {
-      const f = (t * 0.45 * MOTION + i / 3) % 1;
-      w.scale.setScalar(0.08 + f * 0.5);
-      w.position.y = f * 0.36;
-    });
+    // Opens on India, then turns slowly.
+    ball.current!.rotation.y = -5.05 + t * 0.09 * MOTION + (smooth.progress - 0.5) * 1.2;
   });
 
   return (
     <group ref={root}>
-      <Cyl m={m.dark} p={[0, 0.05, 0]} s={[0.7, 0.1, 0.7]} />
-      <Limb m={m.body} a={[0, 0.1, 0]} b={[0, 0.7, 0]} t={0.07} />
-      <group ref={globe} position={GLOBE}>
-        <Part g={GEO.ico1} m={m.dark} s={1.38} />
-        <Part g={GEO.ico1} m={m.wire} s={1.46} />
-        <Ring m={m.glow} s={0.76} />
-        {GLOBE_PINS.map((p, i) => (
-          <Ball key={i} m={i % 3 ? m.glow : m.core} p={p} s={0.09} />
-        ))}
-      </group>
-      <Ring m={m.ring2} p={GLOBE} s={1.42} r={[HALF_PI + 0.22, 0, 0.16]} />
-
-      {/* posts */}
-      <group ref={posts} position={GLOBE} rotation={[0.22, 0, 0.16]}>
-        {Array.from({ length: POSTS }, (_, i) => {
-          const a = (i / POSTS) * TAU;
-          return (
-            <group key={i} position={[Math.cos(a) * 1.42, 0, Math.sin(a) * 1.42]} rotation={[0, HALF_PI - a, 0]}>
-              <Box m={m.body} s={[0.48, 0.36, 0.03]} />
-              <Box m={i % 2 ? m.core : m.glow} p={[-0.08, 0.1, 0.02]} s={[0.24, 0.04, 0.006]} />
-              <Box m={m.dark} p={[0, 0.01, 0.02]} s={[0.38, 0.025, 0.006]} />
-              <Box m={m.dark} p={[-0.04, -0.07, 0.02]} s={[0.3, 0.025, 0.006]} />
-              <Ball m={m.accA} p={[0.17, -0.11, 0.02]} s={[0.07, 0.07, 0.02]} />
-            </group>
-          );
-        })}
-      </group>
-
-      {/* antenna */}
-      <group position={[1.05, 0, 0.85]}>
-        <Limb m={m.dark} a={[-0.16, 0, 0]} b={[0, 0.7, 0]} t={0.03} />
-        <Limb m={m.dark} a={[0.16, 0, 0]} b={[0, 0.7, 0]} t={0.03} />
-        <Limb m={m.dark} a={[0, 0, -0.16]} b={[0, 0.7, 0]} t={0.03} />
-        <Ball m={m.core} p={[0, 0.74, 0]} s={0.1} />
-        <group ref={waves} position={[0, 0.74, 0]}>
-          {[0, 1, 2].map((i) => (
-            <Part key={i} g={GEO.ring} m={m.glow} r={[HALF_PI, 0, 0]} />
+      <group position={[0.1, 0, -0.25]}>
+        <Turned m={m.walnut} pts={[[0, 0], [0.44, 0], [0.45, 0.02], [0.43, 0.05], [0.2, 0.09], [0.075, 0.15], [0.05, 0.24], [0.06, 0.3], [0.045, 0.36], [0, 0.37]]} />
+        <group position={[0, 1.16, 0]} rotation={[0, 0, -0.41]}>
+          <mesh ref={ball} geometry={cached("earth", () => new THREE.SphereGeometry(0.72, 72, 48))} material={earth} castShadow receiveShadow />
+          <Obj g={tube(MERIDIAN, 0.017)} m={m.gold} />
+          {[-1, 1].map((s) => (
+            <Drum key={s} m={m.gold} rad={0.035} h={0.08} p={[0, s * 0.76 - 0.04, 0]} />
           ))}
+        </group>
+      </group>
+
+      {/* printed articles and a pen */}
+      <group position={[-0.78, 0, 0.92]} rotation={[0, 0.35, 0]}>
+        <Slab m={m.paper} d={[0.52, 0.012, 0.72]} b={0.002} p={[0, 0.006, 0]} />
+        <mesh geometry={PAGE()} material={one} position={[0, 0.0128, 0]} receiveShadow />
+      </group>
+      <group position={[-0.28, 0.012, 1.08]} rotation={[0, -0.12, 0]}>
+        <Slab m={m.paper} d={[0.52, 0.012, 0.72]} b={0.002} p={[0, 0.006, 0]} />
+        <mesh geometry={PAGE()} material={two} position={[0, 0.0128, 0]} receiveShadow />
+        <group position={[0.17, 0.035, 0.12]} rotation={[HALF_PI, 0, 0.5]}>
+          <Turned m={m.black} pts={[[0, -0.2], [0.004, -0.19], [0.012, -0.12], [0.018, -0.1], [0.02, 0.02], [0.019, 0.18], [0, 0.19]]} />
+          <Drum m={m.gold} rad={0.0215} h={0.014} b={0.003} p={[0, 0.02, 0]} />
+        </group>
+      </group>
+    </group>
+  );
+}
+const PAGE = () => cached("page", () => new THREE.PlaneGeometry(0.515, 0.715).rotateX(-HALF_PI));
+
+// ---- Projects: the shipped work, running on real screens -------------------
+const shot = (name: string) => `/images/opt/${name}.jpg`;
+const SLIDES = ["ap-invoice-hold-resolution", "shalvi-deepak-wedding-invite", "guardian-observability-sdks", "ai-drawing-diff-pipeline"].map(shot);
+const SLIDE_SECONDS = 6;
+const FADE_SECONDS = 0.9;
+
+/** The pictures on the monitor, laptop and tablet. */
+class Screens {
+  readonly back = new THREE.MeshBasicMaterial({ color: "#11161d", toneMapped: false });
+  readonly front = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false });
+  readonly laptop = new THREE.MeshBasicMaterial({ color: "#11161d", toneMapped: false });
+  readonly tablet = new THREE.MeshBasicMaterial({ color: "#11161d", toneMapped: false });
+  private slides: (THREE.Texture | undefined)[] = [];
+  private asked = false;
+  private gone = false;
+  private shown = -1;
+  private fade = 0;
+
+  private show(m: THREE.MeshBasicMaterial, map: THREE.Texture | null) {
+    m.map = map;
+    m.color.set("#ffffff");
+    m.needsUpdate = true;
+  }
+
+  private load(src: string, then: (t: THREE.Texture) => void) {
+    new THREE.TextureLoader().load(src, (tex) => {
+      if (this.gone) return tex.dispose();
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      then(tex);
+    });
+  }
+
+  update(t: number, dt: number) {
+    if (!this.asked) {
+      // Fetched the first time this scene is on stage.
+      this.asked = true;
+      SLIDES.forEach((src, i) => this.load(src, (tex) => (this.slides[i] = tex)));
+      this.load(shot("medallion-agentic-pipeline"), (tex) => this.show(this.laptop, tex));
+      this.load(shot("medical-dashboard"), (tex) => this.show(this.tablet, tex));
+    }
+    const want = REDUCED ? 0 : Math.floor(t / SLIDE_SECONDS) % SLIDES.length;
+    const next = this.slides[want];
+    if (next && want !== this.shown && this.fade === 0) {
+      this.shown = want;
+      this.show(this.front, next);
+      this.fade = 0.001;
+    }
+    if (this.fade === 0) return;
+    this.fade = Math.min(1, this.fade + dt / FADE_SECONDS);
+    this.front.opacity = this.fade;
+    if (this.fade === 1) {
+      this.show(this.back, this.front.map);
+      this.front.opacity = 0;
+      this.fade = 0;
+    }
+  }
+
+  dispose() {
+    this.gone = true;
+    [this.back, this.front, this.laptop, this.tablet].forEach((m) => {
+      m.map?.dispose();
+      m.dispose();
+    });
+    this.slides.forEach((s) => s?.dispose());
+  }
+}
+const PANEL = (w: number, h: number) => cached(`panel${w}|${h}`, () => new THREE.PlaneGeometry(w, h));
+
+export function Projects() {
+  const m = useMats();
+  const root = useRef<THREE.Group>(null);
+  const s = useMemo(() => new Screens(), []);
+  const phone = usePrint(
+    240,
+    500,
+    (g, w, h) => {
+      g.fillStyle = "#f4f7f8";
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = "#1f6f5c";
+      g.fillRect(0, 0, w, 96);
+      g.fillStyle = "#fff";
+      g.font = `650 28px ${SANS}`;
+      g.fillText("Arogya Rx", 22, 68);
+      for (let i = 0; i < 5; i++) {
+        g.fillStyle = "#fff";
+        roundRect(g, 16, 116 + i * 70, w - 32, 58, 10);
+        g.fill();
+        g.fillStyle = "#33424a";
+        g.fillRect(32, 134 + i * 70, 90 + ((i * 37) % 50), 9);
+        g.fillStyle = "#a9b6bb";
+        g.fillRect(32, 152 + i * 70, 130, 7);
+      }
+    },
+    0.2,
+  );
+  useEffect(() => () => s.dispose(), [s]);
+
+  useLive(root, (t, dt) => s.update(t, dt));
+
+  return (
+    <group ref={root}>
+      {/* desk-top slab */}
+      <Slab m={m.oak} d={[2.9, 0.09, 1.5]} b={0.025} p={[0, 0.2, 0]} />
+      {[-1.25, 1.25].map((x) => (
+        <Slab key={x} m={m.steel} d={[0.06, 0.155, 1.2]} b={0.012} p={[x, 0.0775, 0]} />
+      ))}
+      <group position={[0, 0.245, 0]}>
+        {/* monitor */}
+        <group position={[0.1, 0, -0.42]}>
+          <Slab m={m.alu} d={[0.56, 0.018, 0.34]} b={0.008} p={[0, 0.009, 0]} />
+          <Slab m={m.alu} d={[0.16, 0.62, 0.025]} b={0.01} p={[0, 0.32, -0.08]} r={[0.06, 0, 0]} />
+          <group position={[0, 0.98, -0.02]} rotation={[-0.04, 0, 0]}>
+            <Slab m={m.alu} d={[2.0, 1.15, 0.045]} b={0.02} />
+            <Slab m={m.black} d={[1.98, 1.13, 0.012]} b={0.005} p={[0, 0, 0.021]} />
+            <mesh geometry={PANEL(1.93, 1.076)} material={s.back} position={[0, 0, 0.0278]} />
+            <mesh geometry={PANEL(1.93, 1.076)} material={s.front} position={[0, 0, 0.0286]} renderOrder={1} />
+          </group>
+        </group>
+        {/* laptop */}
+        <group position={[-0.74, 0, 0.3]} rotation={[0, 0.34, 0]}>
+          <Slab m={m.alu} d={[0.84, 0.022, 0.56]} b={0.01} p={[0, 0.011, 0]} />
+          <Slab m={m.black} d={[0.72, 0.004, 0.24]} b={0.001} p={[0, 0.0225, -0.08]} />
+          <Slab m={m.steel} d={[0.28, 0.002, 0.17]} b={0.0008} p={[0, 0.0227, 0.17]} />
+          <group position={[0, 0.02, -0.275]} rotation={[-0.3, 0, 0]}>
+            <Slab m={m.alu} d={[0.84, 0.54, 0.014]} b={0.006} p={[0, 0.27, 0]} />
+            <Slab m={m.black} d={[0.82, 0.52, 0.004]} b={0.0015} p={[0, 0.27, 0.0065]} />
+            <mesh geometry={PANEL(0.79, 0.44)} material={s.laptop} position={[0, 0.275, 0.0092]} />
+          </group>
+        </group>
+        {/* tablet on a stand */}
+        <group position={[0.92, 0, 0.3]} rotation={[0, -0.36, 0]}>
+          <Slab m={m.alu} d={[0.3, 0.014, 0.24]} b={0.006} p={[0, 0.007, -0.06]} />
+          <Slab m={m.alu} d={[0.07, 0.3, 0.014]} b={0.006} p={[0, 0.14, -0.13]} r={[-0.25, 0, 0]} />
+          <group position={[0, 0.245, -0.05]} rotation={[-0.25, 0, 0]}>
+            <Slab m={m.black} d={[0.68, 0.42, 0.02]} b={0.009} />
+            <mesh geometry={PANEL(0.63, 0.326)} material={s.tablet} position={[0, 0, 0.0112]} />
+          </group>
+        </group>
+        {/* phone, lying on the desk */}
+        <group position={[0.24, 0.008, 0.42]} rotation={[0, 0.3, 0]}>
+          <Slab m={m.black} d={[0.19, 0.016, 0.39]} b={0.0075} />
+          <mesh geometry={cached("phoneFace", () => new THREE.PlaneGeometry(0.174, 0.366).rotateX(-HALF_PI))} material={phone} position={[0, 0.0086, 0]} />
         </group>
       </group>
     </group>
   );
 }
 
-// ---- Projects: a rocket on the pad, and the apps it shipped ----------------
-const WINDOWS = 3;
-
-export function Projects() {
-  const m = useMats();
-  const root = useRef<THREE.Group>(null);
-  const rocket = useRef<THREE.Group>(null);
-  const flame = useRef<THREE.Mesh>(null);
-  const flameCore = useRef<THREE.Mesh>(null);
-  const apps = useRef<THREE.Group>(null);
-  const smoke = useRef<THREE.Group>(null);
-
-  useLive(root, (t) => {
-    // It lifts off as you scroll through the work, and burns harder while you scroll.
-    const lift = smoothstep(smooth.progress, 0.05, 0.95);
-    const burn = Math.min(1.6, Math.abs(smooth.vel) * 0.7);
-    const r = rocket.current!;
-    r.position.y = 0.3 + lift * 0.7 + Math.sin(t * 1.7) * 0.03 * MOTION;
-    r.rotation.z = Math.sin(t * 0.9) * 0.03 * MOTION;
-    r.rotation.y = t * 0.25 * MOTION;
-    const f = 0.55 + lift * 0.5 + burn * 0.5 + Math.sin(t * 22) * 0.07 * MOTION;
-    flame.current!.scale.set(0.3, f, 0.3);
-    flame.current!.position.y = -0.08 - f / 2;
-    flameCore.current!.scale.set(0.16, f * 0.6, 0.16);
-    flameCore.current!.position.y = -0.08 - f * 0.3;
-
-    apps.current!.rotation.y = -t * 0.28 * MOTION - smooth.progress * 2.2;
-    apps.current!.children.forEach((w, i) => {
-      w.position.y = 1.05 + i * 0.45 + Math.sin(t * 1.1 + i * 2) * 0.06 * MOTION;
-    });
-    smoke.current!.children.forEach((p, i) => {
-      const s = (t * 0.5 * MOTION + i / 5) % 1;
-      p.scale.setScalar(0.12 + s * (0.3 + lift * 0.25));
-      p.position.set(Math.cos(i * 1.26) * s * 0.75, 0.1 + s * 0.12, Math.sin(i * 1.26) * s * 0.75);
-    });
-  });
-
-  return (
-    <group ref={root}>
-      {/* pad and gantry */}
-      <Cyl m={m.dark} p={[0, 0.04, 0]} s={[1.5, 0.08, 1.5]} />
-      <Ring m={m.glow} p={[0, 0.085, 0]} s={0.6} />
-      <Limb m={m.dark} a={[-0.62, 0.08, -0.3]} b={[-0.62, 1.45, -0.3]} t={0.05} square />
-      <Limb m={m.dark} a={[-0.62, 0.9, -0.3]} b={[-0.28, 0.9, -0.14]} t={0.035} square />
-      <Limb m={m.dark} a={[-0.62, 1.3, -0.3]} b={[-0.3, 1.3, -0.14]} t={0.035} square />
-      <Ball m={m.core} p={[-0.62, 1.5, -0.3]} s={0.08} />
-
-      <group ref={rocket} position={[0, 0.3, 0]}>
-        <Cyl m={m.body} p={[0, 0.62, 0]} s={[0.44, 1.05, 0.44]} />
-        <Cone m={m.accA} p={[0, 1.4, 0]} s={[0.44, 0.52, 0.44]} />
-        <Cyl m={m.accA} p={[0, 0.3, 0]} s={[0.455, 0.08, 0.455]} />
-        <Ball m={m.dark} p={[0, 0.86, 0.2]} s={[0.2, 0.2, 0.08]} />
-        <Ball m={m.glow} p={[0, 0.86, 0.215]} s={[0.14, 0.14, 0.06]} />
-        {[0, 1, 2].map((i) => (
-          <group key={i} rotation={[0, (i / 3) * TAU, 0]}>
-            <Box m={m.accA} p={[0, 0.2, 0.3]} s={[0.04, 0.42, 0.26]} r={[0.35, 0, 0]} />
-          </group>
-        ))}
-        <Part g={GEO.cup} m={m.dark} p={[0, 0.02, 0]} s={[0.3, 0.2, 0.3]} r={[Math.PI, 0, 0]} />
-        <mesh ref={flame} geometry={GEO.cone} material={m.core} rotation={[Math.PI, 0, 0]} />
-        <mesh ref={flameCore} geometry={GEO.cone} material={m.glow} rotation={[Math.PI, 0, 0]} />
-      </group>
-
-      <group ref={smoke}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Ball key={i} m={m.body} s={0.2} />
-        ))}
-      </group>
-
-      {/* shipped apps */}
-      <group ref={apps}>
-        {Array.from({ length: WINDOWS }, (_, i) => {
-          const a = (i / WINDOWS) * TAU;
-          return (
-            <group key={i} position={[Math.cos(a) * 1.3, 1.05 + i * 0.45, Math.sin(a) * 1.3]} rotation={[0, HALF_PI - a, 0]}>
-              <Box m={m.dark} s={[0.72, 0.5, 0.035]} />
-              <Box m={m.screen} p={[0, -0.03, 0.02]} s={[0.66, 0.38, 0.006]} />
-              <Box m={i === 1 ? m.core : m.glow} p={[0, 0.2, 0.02]} s={[0.66, 0.05, 0.006]} />
-              <Box m={m.sky} p={[-0.14, 0.04, 0.026]} s={[0.3, 0.14, 0.004]} />
-              <Box m={m.ring2} p={[0.18, 0.07, 0.026]} s={[0.22, 0.03, 0.004]} />
-              <Box m={m.ring2} p={[0.15, 0.01, 0.026]} s={[0.16, 0.03, 0.004]} />
-              <Box m={m.glow} p={[-0.06, -0.13, 0.026]} s={[0.46, 0.03, 0.004]} />
-            </group>
-          );
-        })}
-      </group>
-    </group>
-  );
-}
-
-// ---- Open source: a contribution skyline, and a branch merging back --------
-const WEEKS = 13;
-const DAYS = 6;
+// ---- Open source: a contribution skyline, printed and mounted --------------
+const WEEKS = 26;
+const DAYS = 7;
 const CELLS = WEEKS * DAYS;
 const ACTIVITY = (() => {
   const r = seeded(131);
   return Array.from({ length: CELLS }, (_, i) => {
-    const week = Math.floor(i / DAYS);
-    const wave = 0.5 + 0.5 * Math.sin(week * 0.7 + 0.4);
-    return clamp(r() * 0.75 + wave * 0.45 - 0.12, 0, 1);
+    const wave = 0.5 + 0.5 * Math.sin(Math.floor(i / DAYS) * 0.42 + 0.4);
+    const quiet = i % DAYS === 0 || i % DAYS === 6 ? 0.55 : 1;
+    return clamp((r() * 0.8 + wave * 0.5 - 0.25) * quiet, 0, 1);
   });
 })();
-const COMMITS: V3[] = [
-  [-1.2, 1.5, 0.1],
-  [-0.6, 1.5, 0.1],
-  [0, 1.5, 0.1],
-  [0.6, 1.5, 0.1],
-  [1.2, 1.5, 0.1],
-];
-const BRANCH: V3[] = [
-  [-0.3, 2.0, 0.1],
-  [0.3, 2.0, 0.1],
-];
-const GIT_PATH: V3[] = [COMMITS[0], COMMITS[1], BRANCH[0], BRANCH[1], COMMITS[3], COMMITS[4]];
 
 export function Github() {
   const m = useMats();
   const c = useColors();
   const root = useRef<THREE.Group>(null);
   const cells = useRef<THREE.InstancedMesh>(null);
-  const head = useRef<THREE.Mesh>(null);
-  const star = useRef<THREE.Mesh>(null);
+  const reached = useRef(-1);
+  const plate = usePrint(
+    1024,
+    96,
+    (g, w, h) => {
+      g.fillStyle = "#d3d6d9";
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = "#3a4047";
+      g.textAlign = "center";
+      g.font = `600 46px ${SANS}`;
+      g.fillText("github.com/chiranjeevbitm", w / 2, 64);
+    },
+    0.35,
+    0.7,
+  );
 
   useLayoutEffect(() => {
     const im = cells.current!;
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const low = new THREE.Color(c.dark);
-    const high = new THREE.Color(c.glow);
-    ACTIVITY.forEach((a, i) => im.setColorAt(i, tmpColor.copy(low).lerp(high, a < 0.12 ? 0 : 0.25 + a * 0.75)));
+    const high = new THREE.Color(c.sky);
+    const mix = new THREE.Color();
+    ACTIVITY.forEach((a, i) => im.setColorAt(i, mix.copy(low).lerp(high, a < 0.1 ? 0.1 : 0.3 + a * 0.7)));
     im.instanceColor!.needsUpdate = true;
   }, [c]);
 
-  useLive(root, (t) => {
-    // The weeks fill in from left to right as you scroll.
-    const reveal = smooth.progress * 1.5 + 0.35;
+  useLive(root, () => {
+    // The weeks rise from left to right as you scroll, then stand still.
+    const reveal = REDUCED ? 3 : smooth.progress * 1.5 + 0.4;
+    if (Math.abs(reveal - reached.current) < 0.001) return;
+    reached.current = reveal;
     const im = cells.current!;
     for (let i = 0; i < CELLS; i++) {
       const week = Math.floor(i / DAYS);
-      const day = i % DAYS;
-      const k = smoothstep(reveal * (WEEKS + 3) - week, 0, 3);
-      const h = 0.04 + ACTIVITY[i] * 0.62 * k * (1 + Math.sin(t * 1.5 + week * 0.5 + day) * 0.06 * MOTION);
-      dummy.position.set(-1.14 + week * 0.19, 0.08 + h / 2, -0.42 + day * 0.19);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(0.15, h, 0.15);
+      const k = smoothstep(reveal * (WEEKS + 5) - week, 0, 5);
+      const h = 0.03 + ACTIVITY[i] * 0.95 * k;
+      dummy.position.set(-1.225 + week * 0.098, 0.3 + h / 2, -0.3 + (i % DAYS) * 0.098);
+      dummy.scale.set(0.09, h, 0.09);
       dummy.updateMatrix();
       im.setMatrixAt(i, dummy.matrix);
     }
     im.instanceMatrix.needsUpdate = true;
-
-    // HEAD walks main, takes the feature branch, and merges back.
-    const seg = (t * 0.55 * MOTION) % (GIT_PATH.length - 1);
-    const i = Math.floor(seg);
-    const f = seg - i;
-    const a = GIT_PATH[i];
-    const b = GIT_PATH[i + 1];
-    head.current!.position.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + 0.02);
-    star.current!.rotation.y = t * 1.2 * MOTION;
-    star.current!.position.y = 2.45 + Math.sin(t * 1.6) * 0.05 * MOTION;
   });
 
   return (
     <group ref={root}>
-      <Box m={m.dark} p={[0, 0.04, 0.05]} s={[2.7, 0.08, 1.4]} />
-      <instancedMesh ref={cells} args={[GEO.box, m.tint, CELLS]} frustumCulled={false} />
-
-      {/* history */}
-      {COMMITS.slice(1).map((p, i) => (
-        <Limb key={i} m={m.sky} a={COMMITS[i]} b={p} t={0.03} />
-      ))}
-      <Limb m={m.core} a={COMMITS[1]} b={BRANCH[0]} t={0.03} />
-      <Limb m={m.core} a={BRANCH[0]} b={BRANCH[1]} t={0.03} />
-      <Limb m={m.core} a={BRANCH[1]} b={COMMITS[3]} t={0.03} />
-      {COMMITS.map((p, i) => (
-        <Ball key={i} m={m.body} p={p} s={0.2} />
-      ))}
-      {BRANCH.map((p, i) => (
-        <Ball key={i} m={m.accA} p={p} s={0.2} />
-      ))}
-      <mesh ref={head} geometry={GEO.sphere} material={m.glow} position={COMMITS[0]} scale={0.14} />
-      <mesh ref={star} geometry={GEO.oct} material={m.gold} position={[1.2, 2.45, 0.1]} scale={[0.26, 0.34, 0.26]} />
+      <Slab m={m.walnut} d={[3.0, 0.2, 1.15]} b={0.03} p={[0, 0.1, 0]} />
+      <Slab m={m.steel} d={[2.76, 0.1, 0.88]} b={0.02} p={[0, 0.25, 0]} />
+      <instancedMesh ref={cells} args={[cached("cell", () => new THREE.BoxGeometry(1, 1, 1)), m.tint, CELLS]} castShadow receiveShadow frustumCulled={false} />
+      <mesh geometry={PANEL(1.3, 0.12)} material={plate} position={[0, 0.1, 0.5765]} />
     </group>
   );
 }
 
-// ---- Contact: a message leaving, around the robot that waves goodbye -------
-const TRAIL = 6;
+// ---- Contact: letters going out, around the robot that waves goodbye -------
+const FOLD = () =>
+  cached("dart", () => {
+    // A folded paper dart: two wings and a keel, nose toward +z.
+    const v = [
+      [0, 0, 0.34], [-0.2, 0.02, -0.26], [-0.02, 0, -0.26],
+      [0, 0, 0.34], [0.02, 0, -0.26], [0.2, 0.02, -0.26],
+      [0, 0, 0.34], [-0.02, 0, -0.26], [0, -0.09, -0.24],
+      [0, 0, 0.34], [0, -0.09, -0.24], [0.02, 0, -0.26],
+    ].flat();
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    return g;
+  });
+const FLAP: Rod[] = [
+  [[-0.31, 0.21, 0.012], [0, -0.02, 0.012], 0.004],
+  [[0.31, 0.21, 0.012], [0, -0.02, 0.012], 0.004],
+];
 
 export function ContactExtras() {
   const m = useMats();
   const root = useRef<THREE.Group>(null);
   const plane = useRef<THREE.Group>(null);
-  const trail = useRef<THREE.Group>(null);
-  const mail = useRef<THREE.Group>(null);
 
   useLive(root, (t) => {
-    const at = (time: number, out: THREE.Object3D) => {
-      const a = time * 0.9 * MOTION;
-      out.position.set(Math.cos(a) * 1.55, 1.5 + Math.sin(a * 2) * 0.35, Math.sin(a) * 1.55);
-      return a;
-    };
+    // The dart glides round the robot, banking into the turn.
+    const a = t * 0.5 * MOTION;
     const p = plane.current!;
-    const a = at(t, p);
-    p.rotation.set(0, -a, Math.cos(a * 2) * 0.35);
-    trail.current!.children.forEach((dot, i) => {
-      at(t - (i + 1) * 0.09, dot);
-      dot.scale.setScalar(0.07 * (1 - i / TRAIL));
-    });
-    mail.current!.position.y = 0.55 + Math.sin(t * 1.4) * 0.06 * MOTION;
-    mail.current!.rotation.y = 0.5 + Math.sin(t * 0.8) * 0.3 * MOTION;
+    p.position.set(Math.cos(a) * 1.5, 1.5 + Math.sin(a * 2) * 0.22, Math.sin(a) * 1.5);
+    p.rotation.set(-Math.cos(a * 2) * 0.2, -a, 0.35, "YXZ");
   });
 
   return (
     <group ref={root}>
       <group ref={plane}>
-        {/* a folded paper dart, nose along the direction of travel */}
-        <Part g={GEO.dart} m={m.body} s={[0.34, 0.6, 0.05]} r={[HALF_PI, 0, 0]} />
-        <Part g={GEO.dart} m={m.accA} p={[0, -0.05, 0.03]} s={[0.05, 0.56, 0.2]} r={[HALF_PI, 0, 0]} />
+        <Obj g={FOLD()} m={m.paper} />
       </group>
-      <group ref={trail}>
-        {Array.from({ length: TRAIL }, (_, i) => (
-          <Ball key={i} m={m.glow} s={0.07} />
-        ))}
-      </group>
-      <group ref={mail} position={[-1.2, 0.55, 0.75]}>
-        <Box m={m.body} s={[0.62, 0.42, 0.05]} />
-        <Part g={GEO.prism} m={m.accB} p={[0, 0.12, 0.03]} s={[0.7, 0.012, 0.36]} r={[HALF_PI, 0, 0]} />
-        <Ball m={m.core} p={[0, -0.02, 0.04]} s={[0.1, 0.1, 0.03]} />
+      <group position={[-1.05, 0.02, 0.85]} rotation={[-HALF_PI + 0.06, 0, 0.5]}>
+        <Slab m={m.paper} d={[0.62, 0.42, 0.02]} b={0.006} />
+        <Rods m={m.stone} list={FLAP} />
+        <group position={[0, -0.02, 0.01]} rotation={[HALF_PI, 0, 0]}>
+          <Drum m={m.accA} rad={0.04} h={0.012} b={0.004} />
+        </group>
       </group>
     </group>
   );

@@ -26,6 +26,7 @@ export const input = {
   scroll: 0, // scroll progress of the page, 0 .. 1
   scrollPx: 0, // scroll offset in pixels
   viewH: 1, // height of the scroll viewport in pixels
+  bands: [0] as number[], // tops of the clear bands phones show the stage in, in pixels
   lastMove: 0, // performance.now() of the last pointer movement
 };
 
@@ -132,6 +133,10 @@ export function bindInput(scrollEl: HTMLElement | null) {
       });
     });
     anchors = next;
+    input.bands = [0];
+    scrollEl.querySelectorAll<HTMLElement>("[data-section][id]:not(#home), #about, #skills-summary").forEach((el) => {
+      input.bands.push(el.getBoundingClientRect().top - rootTop + top);
+    });
     if (hover) hover = anchors.find((a) => a.el === hover!.el) ?? null;
     input.viewH = Math.max(1, scrollEl.clientHeight);
     onScroll();

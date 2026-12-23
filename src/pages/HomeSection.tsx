@@ -7,6 +7,7 @@ import CodeBlock from "../components/CodeBlock";
 import AIStatusBar from "../components/AIStatusBar";
 import AnimatedBlobs from "../components/AnimatedBlobs";
 import MagneticButton from "../components/MagneticButton";
+import LiveButton from "../components/work/LiveButton";
 
 interface Props {
   onNavigate: (section: string) => void;
@@ -65,6 +66,7 @@ export default function HomeSection({ onNavigate }: Props) {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
+            className="mb-3"
           >
             <AIStatusBar />
           </motion.div>
@@ -144,17 +146,18 @@ export default function HomeSection({ onNavigate }: Props) {
             className={`flex flex-col sm:flex-row gap-4 justify-center mt-10 ${is3D ? "lg:justify-start" : ""}`}
           >
             <MagneticButton
-              onClick={() => onNavigate("skills")}
-              className="px-8 py-4 bg-primary text-on-primary font-label-caps text-label-caps rounded-xl shadow-xl shadow-primary/20 dark:bg-[#d0bcff] dark:text-[#3c0091]"
+              onClick={() => onNavigate("projects")}
+              className="px-8 py-4 bg-primary text-on-primary text-[15px] font-semibold rounded-xl shadow-xl shadow-primary/20 dark:bg-[#d0bcff] dark:text-[#3c0091]"
             >
               Explore My Work
             </MagneticButton>
             <MagneticButton
               onClick={() => onNavigate("experience")}
-              className="px-8 py-4 bg-white/60 backdrop-blur-md border border-white text-[var(--on-surface)] font-label-caps text-label-caps rounded-xl dark:bg-white/5 dark:border-white/10 text-[var(--on-surface)]"
+              className="px-8 py-4 bg-white/60 backdrop-blur-md border border-white text-[var(--on-surface)] text-[15px] font-semibold rounded-xl dark:bg-white/5 dark:border-white/10 text-[var(--on-surface)]"
             >
               My Journey
             </MagneticButton>
+            <LiveButton label="See live work" className="live-button-hero" />
           </motion.div>
         </div>
       </section>

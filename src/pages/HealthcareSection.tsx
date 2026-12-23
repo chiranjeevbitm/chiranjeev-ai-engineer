@@ -1,40 +1,13 @@
 import { motion } from "framer-motion";
-import { Activity, ExternalLink, HeartPulse, Stethoscope } from "lucide-react";
-import { projects, HEALTHCARE_PROJECT_IDS } from "../data/projects";
-import { ProjectCard } from "./ProjectsSection";
-
-// Cards come from the shared project list, in the order of HEALTHCARE_PROJECT_IDS.
-const healthcareProjects = HEALTHCARE_PROJECT_IDS.map((id) => projects.find((p) => p.id === id)).filter(
-  (p): p is NonNullable<typeof p> => Boolean(p)
-);
+import { Activity, HeartPulse, Stethoscope } from "lucide-react";
+import { healthcareItems, healthcareMoreItems } from "../data/work";
+import WorkList from "../components/work/WorkList";
 
 const highlights = [
   { value: "In production", label: "Hospital management system at I.T. Memorial Hospital, Muzaffarpur, since 15 Dec 2026" },
   { value: "In clinic use", label: "Arogya Rx prescriptions at Dr. Deepak Kumar's clinic in Muzaffarpur" },
   { value: "294", label: "API, web and browser checks passed before the hospital system went live" },
   { value: "32 of 32", label: "ABDM Milestone 1 test cases built, now in sandbox testing" },
-];
-
-const moreWork = [
-  {
-    title: "Sitamarhi Health Portal",
-    text: "A health dashboard for Sitamarhi district, Bihar, with patient, resource and community health views.",
-    href: "https://sitamarhi-health-portal.vercel.app/",
-  },
-  {
-    title: "Nikshay portal automation",
-    text: "A Playwright and Python tool that automates work on the government's Nikshay TB portal, with five workers running in parallel.",
-  },
-  {
-    title: "RDVCoNet: COVID-19 detection",
-    text: "My master's research: an ensemble of VGG16, ResNet50 and DenseNet that reads chest X-rays, published by Elsevier in 2021.",
-    href: "https://github.com/chiranjeevbitm/RDVCoNet",
-  },
-  {
-    title: "MedGuardian",
-    text: "A privacy-preserving machine learning system for working with medical data safely.",
-    href: "https://github.com/chiranjeevbitm/medguardian",
-  },
 ];
 
 export default function HealthcareSection() {
@@ -88,10 +61,8 @@ export default function HealthcareSection() {
           </div>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter items-start mb-stack-lg stage-narrow-1">
-          {healthcareProjects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
+        <div className="work-panel mb-stack-lg">
+          <WorkList items={healthcareItems} label="Healthcare systems" />
         </div>
 
         <section>
@@ -99,26 +70,8 @@ export default function HealthcareSection() {
             <Activity className="w-6 h-6 text-primary dark:text-[#d0bcff]" />
             <h2 className="font-headline-lg text-headline-lg text-[var(--on-surface)]">More healthcare work</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-stack-md">
-            {moreWork.map((item) => (
-              <div
-                key={item.title}
-                className="flex flex-col bg-white/40 border border-primary/15 p-stack-md rounded-xl dark:bg-white/5 dark:border-[#d0bcff]/15"
-              >
-                <h3 className="font-semibold text-[var(--on-surface)] mb-1">{item.title}</h3>
-                <p className="text-sm leading-relaxed text-[var(--on-surface-variant)] mb-2">{item.text}</p>
-                {item.href && (
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-auto inline-flex items-center gap-2 self-start text-primary dark:text-[#d0bcff] font-label-caps text-label-caps hover:brightness-110"
-                  >
-                    <ExternalLink className="w-4 h-4" /> Open
-                  </a>
-                )}
-              </div>
-            ))}
+          <div className="work-panel">
+            <WorkList items={healthcareMoreItems} label="More healthcare work" />
           </div>
         </section>
       </main>

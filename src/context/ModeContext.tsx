@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-export type ViewMode = "normal" | "3d";
+export type ViewMode = "minimal" | "3d" | "normal";
 
 interface ModeValue {
   mode: ViewMode;
   is3D: boolean;
+  isMinimal: boolean;
   setMode: (m: ViewMode) => void;
   webglOk: boolean;
 }
@@ -26,24 +27,25 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   const [webglOk] = useState(detectWebGL);
   const [mode, setModeState] = useState<ViewMode>(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved === "3d" ? "3d" : "normal";
+    return saved === "3d" || saved === "minimal" ? saved : "normal";
   });
 
-  const effective: ViewMode = mode === "3d" && webglOk ? "3d" : "normal";
+  const effective: ViewMode = mode === "3d" && !webglOk ? "normal" : mode;
 
   const setMode = useCallback((m: ViewMode) => {
     setModeState(m);
     localStorage.setItem(STORAGE_KEY, m);
   }, []);
 
-  // 3D mode follows the selected colour palette (see ThemeContext / index.css),
-  // so it only needs to flag the root element.
+  // Every mode follows the selected colour palette (see ThemeContext / index.css),
+  // so this only needs to flag the root element.
   useEffect(() => {
     document.documentElement.classList.toggle("mode-3d", effective === "3d");
+    document.documentElement.classList.toggle("mode-minimal", effective === "minimal");
   }, [effective]);
 
   const value = useMemo<ModeValue>(
-    () => ({ mode: effective, is3D: effective === "3d", setMode, webglOk }),
+    () => ({ mode: effective, is3D: effective === "3d", isMinimal: effective === "minimal", setMode, webglOk }),
     [effective, setMode, webglOk],
   );
 

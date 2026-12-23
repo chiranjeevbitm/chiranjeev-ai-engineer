@@ -1,0 +1,100 @@
+/* Minimal mode. One typeface, hairlines instead of boxes, one 3D picture. */
+.mode-minimal body { background: var(--pal-page); }
+.mode-minimal #root, .mode-minimal .sheet { font-family: "Host Grotesk Variable", "Inter", sans-serif; }
+
+.minimal { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; color: var(--text); }
+.minimal ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.minimal h1, .minimal h2 { letter-spacing: -0.03em; }
+
+.min-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: min(100svh, 50rem);
+  padding-top: 4.5rem;
+}
+.min-hero-text { position: relative; z-index: 1; padding: 2rem 0; }
+.min-hero h1 { font-size: clamp(2.75rem, 6.2vw, 5rem); font-weight: 600; line-height: 0.98; letter-spacing: -0.045em; }
+.min-lead { max-width: 24ch; max-width: min(27rem, 100%); margin-top: 1.5rem; font-size: clamp(1.15rem, 1.7vw, 1.4rem); line-height: 1.4; text-wrap: pretty; }
+.min-role { max-width: 27rem; margin-top: 1rem; font-size: 0.975rem; line-height: 1.55; color: var(--text-muted); }
+.min-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.4rem; margin-top: 2rem; }
+.minimal .live-button { height: 2.9rem; padding: 0 1.25rem; font-size: 0.95rem; background: color-mix(in srgb, var(--live) 9%, var(--pal-page)); }
+.min-link, .minimal .min-lines a, .minimal .min-skills a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--text) 30%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition: text-decoration-color 0.18s ease;
+}
+.min-link:hover, .minimal .min-lines a:hover, .minimal .min-skills a:hover { text-decoration-color: var(--accent); }
+.minimal a:focus-visible, .minimal button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.minimal .live-button:focus-visible { border-radius: 999px; }
+.minimal .min-lines a, .minimal .min-skills a { display: inline; min-height: 0; }
+
+.min-hero-scene {
+  position: relative;
+  align-self: stretch;
+  min-height: 34rem;
+  /* Runs past the text column toward the edge of the window, never beyond it. */
+  margin: 0 max(-7rem, min(-1rem, calc((1200px - 100vw) / 2 - 1rem))) 0 -4rem;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 93%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 93%, transparent);
+}
+.min-hero-scene[data-ready] { opacity: 1; }
+
+.min-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 1rem; border-block: 1px solid var(--row-line); }
+.min-numbers > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 1.4rem 1.25rem; }
+.min-numbers > div:first-child { padding-left: 0; }
+.min-numbers > div + div { border-left: 1px solid var(--row-line); }
+.min-numbers dd { font-size: 1.6rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; white-space: nowrap; }
+.min-numbers dt { margin-top: 0.3rem; font-size: 0.9rem; line-height: 1.4; color: var(--text-muted); }
+
+.min-section { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0 3rem; padding: 6.5rem 0 0; }
+.min-side { position: sticky; top: 6.5rem; align-self: start; }
+.min-side h2 { font-size: 1.6rem; font-weight: 600; line-height: 1.15; }
+.min-side p { margin-top: 0.6rem; font-size: 0.925rem; line-height: 1.5; color: var(--text-muted); }
+.min-main > h3 { margin: 2.75rem 0 0.75rem; font-size: 1.0625rem; font-weight: 600; }
+.minimal .work-row { padding-inline: 0.25rem; }
+.minimal .work-row-title { font-size: 1.0125rem; font-weight: 600; letter-spacing: -0.01em; }
+
+.min-lines, .min-skills { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--row-line); font-size: 0.95rem; line-height: 1.55; }
+.min-lines li, .min-skills > div { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 0.15rem 1.5rem; padding: 0.85rem 0.25rem; border-bottom: 1px solid var(--row-line); }
+.min-lines li:has(> a) { grid-template-columns: minmax(0, 1fr) auto; }
+.min-lines b, .min-skills dt { font-weight: 600; }
+.min-lines span, .min-skills dd { color: var(--text-muted); }
+.min-skills dd a { color: var(--text); }
+
+.min-contact { margin: 7rem 0 0; padding: 4rem 0 5rem; border-top: 1px solid var(--row-line); }
+.min-contact h2 { max-width: 18ch; font-size: clamp(1.9rem, 4.2vw, 3.1rem); font-weight: 600; line-height: 1.06; text-wrap: balance; }
+.min-contact p { margin-top: 1rem; max-width: 34rem; font-size: 1.05rem; line-height: 1.5; color: var(--text-muted); }
+.min-mail { display: inline-flex; align-items: center; min-height: 2.9rem; padding: 0 1.4rem; border-radius: 999px; background: var(--text); color: var(--pal-page); font-weight: 600; }
+.min-mail:hover { background: color-mix(in srgb, var(--text) 86%, var(--bg)); }
+
+@media (max-width: 1023px) {
+  .min-section { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-top: 5.5rem; }
+  .min-side { position: static; }
+  .min-side p { max-width: 34rem; }
+}
+@media (max-width: 820px) {
+  .minimal { padding: 0 1.15rem; }
+  .min-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 5.5rem; }
+  .min-hero-text { padding: 1.25rem 0 0; }
+  .min-hero h1 { font-size: clamp(2.9rem, 14vw, 4.5rem); }
+  .min-lead { margin-top: 1.1rem; font-size: 1.2rem; }
+  .min-actions { margin-top: 1.5rem; }
+  .min-hero-scene { min-height: 0; height: min(100vw, 30rem); margin: 0 -1.15rem; -webkit-mask-image: none; mask-image: none; }
+  .min-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .min-numbers > div { padding: 1rem; }
+  .min-numbers > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .min-numbers > div:nth-child(n + 3) { border-top: 1px solid var(--row-line); }
+  .min-numbers dd { font-size: 1.35rem; }
+  .min-lines li, .min-lines li:has(> a), .min-skills > div { grid-template-columns: minmax(0, 1fr); }
+  .min-contact { margin-top: 5rem; padding: 3rem 0; }
+}

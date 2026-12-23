@@ -131,7 +131,7 @@ export default function CodeBlock() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, delay: 0.3 }}
-      className="w-full max-w-lg mx-auto mt-6 rounded-xl overflow-hidden border border-[var(--border)] shadow-xl"
+      className="w-full max-w-lg mx-auto mt-6 text-left rounded-xl overflow-hidden border border-[var(--border)] shadow-xl"
     >
       {/* Editor header */}
       <div className="flex items-center gap-1.5 px-4 py-2.5 bg-[var(--bg-surface)] border-b border-[var(--border)]">
@@ -143,7 +143,7 @@ export default function CodeBlock() {
 
       {/* Code content */}
       <div className="p-4 font-code-sm text-sm leading-relaxed overflow-x-auto select-none bg-[var(--bg-surface)] min-h-[200px]">
-        <pre className="whitespace-pre-wrap break-all font-code-sm text-sm leading-relaxed m-0">
+        <pre className="whitespace-pre-wrap break-words font-code-sm text-sm leading-relaxed m-0">
           <code>
             {completed ? (
               // Full rendered code with proper syntax highlighting

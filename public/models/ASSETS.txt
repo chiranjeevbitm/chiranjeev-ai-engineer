@@ -1,0 +1,3 @@
+developer.glb   Microsoft Rocketbox avatar, MIT licence. See developer.LICENSE.txt.
+studio.exr      Studio lighting capture from @pmndrs/assets, CC0 1.0 (originally Poly Haven).
+globe.webp      Drawn from Natural Earth land data (public domain) via world-atlas.

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { stage } from "./input";
+import { Obj } from "./real";
 import { GEO, MOTION, clamp, damp, smooth, stagePos, useColors, useLive, useMats } from "./kit";
 
 const GREETING = 3.2; // seconds of waving after the scene first appears
@@ -11,6 +12,26 @@ const GREETING = 3.2; // seconds of waving after the scene first appears
 // the height from this base; they never replace it.
 const EYE_W = 0.2;
 const EYE_H = 0.24;
+
+/** Shoulder, upper arm, elbow, forearm, cuff and a three-fingered hand. */
+function Arm({ side, shell, joint, metal }: { side: 1 | -1; shell: THREE.Material; joint: THREE.Material; metal: THREE.Material }) {
+  return (
+    <>
+      <Obj g={GEO.sphere} m={joint} s={0.25} />
+      <Obj g={GEO.capsule} m={shell} p={[side * 0.03, -0.25, 0]} s={[0.19, 0.15, 0.19]} />
+      <Obj g={GEO.sphere} m={joint} p={[side * 0.045, -0.42, 0]} s={0.165} />
+      <group position={[side * 0.045, -0.42, 0]} rotation={[-0.42, 0, side * -0.08]}>
+        <Obj g={GEO.capsule} m={shell} p={[0, -0.21, 0]} s={[0.17, 0.14, 0.17]} />
+        <Obj g={GEO.cyl} m={metal} p={[0, -0.355, 0]} s={[0.12, 0.035, 0.12]} />
+        <Obj g={GEO.sphere} m={joint} p={[0, -0.42, 0]} s={[0.14, 0.15, 0.09]} />
+        {[-0.045, 0, 0.045].map((x) => (
+          <Obj key={x} g={GEO.capsule} m={joint} p={[x, -0.51, 0.01]} s={[0.036, 0.045, 0.04]} r={[0.2, 0, x * 2]} />
+        ))}
+        <Obj g={GEO.capsule} m={joint} p={[side * -0.085, -0.44, 0.02]} s={[0.036, 0.035, 0.04]} r={[0.2, 0, side * -0.7]} />
+      </group>
+    </>
+  );
+}
 
 export default function Robot() {
   const m = useMats();
@@ -25,34 +46,29 @@ export default function Robot() {
   const antenna = useRef<THREE.Group>(null);
   const armL = useRef<THREE.Group>(null);
   const armR = useRef<THREE.Group>(null);
-  const ring1 = useRef<THREE.Mesh>(null);
-  const ring2 = useRef<THREE.Mesh>(null);
   const chest = useRef<THREE.Mesh>(null);
-  const flame = useRef<THREE.Mesh>(null);
   const state = useRef({ blinkAt: 2.5, blinkStart: -1, wave: 0, born: -1 });
 
   // A handful of materials and three rounded boxes for the whole character.
   const mats = useMemo(
     () => ({
-      shell: new THREE.MeshPhysicalMaterial({ metalness: 0.55, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.15 }),
-      dark: new THREE.MeshStandardMaterial({ color: "#1a2238", metalness: 0.6, roughness: 0.35 }),
-      visor: new THREE.MeshPhysicalMaterial({ color: "#060a16", metalness: 0.9, roughness: 0.08, clearcoat: 1 }),
-      flame: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.75, toneMapped: false }),
+      shell: new THREE.MeshPhysicalMaterial({ metalness: 0.02, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.25 }),
+      dark: new THREE.MeshStandardMaterial({ color: "#2a3242", metalness: 0.35, roughness: 0.45 }),
+      visor: new THREE.MeshPhysicalMaterial({ color: "#0b0f18", metalness: 0.2, roughness: 0.12, clearcoat: 1 }),
     }),
     [],
   );
   const geos = useMemo(
     () => ({
-      torso: new RoundedBoxGeometry(1.15, 0.95, 0.75, 4, 0.22),
-      head: new RoundedBoxGeometry(1.55, 1.25, 1.25, 5, 0.3),
-      visor: new RoundedBoxGeometry(1.22, 0.78, 0.14, 3, 0.07),
+      torso: new RoundedBoxGeometry(1.12, 1.0, 0.82, 10, 0.38),
+      head: new RoundedBoxGeometry(1.56, 1.22, 1.2, 12, 0.48),
+      visor: new RoundedBoxGeometry(1.16, 0.7, 0.3, 10, 0.13),
     }),
     [],
   );
   useEffect(() => () => Object.values(geos).forEach((g) => g.dispose()), [geos]);
   useLayoutEffect(() => {
     mats.shell.color.set(c.shell);
-    mats.flame.color.set(c.glow);
   }, [mats, c]);
   useEffect(() => () => Object.values(mats).forEach((mat) => mat.dispose()), [mats]);
 
@@ -123,15 +139,7 @@ export default function Robot() {
     armL.current!.rotation.z = (0.14 + Math.sin(t * 1.3) * 0.05 * MOTION) * (1 - w) + (2.45 + Math.sin(t * 7) * 0.33) * w;
     armR.current!.rotation.z = -0.14 - Math.sin(t * 1.3 + 1.2) * 0.05 * MOTION;
 
-    // Rings and thruster pick up speed with the scroll.
-    const rush = 1 + Math.min(3, Math.abs(smooth.vel) * 1.4);
-    ring1.current!.rotation.x += dt * 0.6 * MOTION * rush;
-    ring1.current!.rotation.y += dt * 0.25 * MOTION * rush;
-    ring2.current!.rotation.y += dt * 0.45 * MOTION * rush;
-    ring2.current!.rotation.z -= dt * 0.2 * MOTION * rush;
-
-    chest.current!.scale.setScalar(0.26 * (1 + Math.sin(t * 3) * 0.1 * MOTION));
-    flame.current!.scale.y = 0.5 * (0.8 + rush * 0.2 + Math.sin(t * 18) * 0.12 * MOTION);
+    chest.current!.scale.setScalar(0.13 * (1 + Math.sin(t * 2) * 0.08 * MOTION));
   });
 
   return (
@@ -139,39 +147,29 @@ export default function Robot() {
       <group ref={body}>
         {/* torso */}
         <group ref={torso} position={[0, -0.45, 0]}>
-          <mesh geometry={geos.torso} material={mats.shell} />
-          <mesh ref={chest} geometry={GEO.disc} material={m.core} position={[0, 0.02, 0.39]} scale={0.26} />
-          <mesh geometry={GEO.hoop} material={m.glow} position={[0, 0.02, 0.385]} scale={0.185} />
+          <mesh geometry={geos.torso} material={mats.shell} castShadow receiveShadow />
+          <mesh ref={chest} geometry={GEO.disc} material={m.glow} position={[0, 0.06, 0.412]} scale={0.13} />
           {/* arms */}
           <group ref={armL} position={[0.74, 0.28, 0]}>
-            <mesh geometry={GEO.sphere} material={mats.dark} scale={0.34} />
-            <mesh geometry={GEO.capsule} material={mats.shell} position={[0.03, -0.38, 0]} scale={[0.2, 0.3, 0.2]} />
+            <Arm side={1} shell={mats.shell} joint={mats.dark} metal={m.alu} />
           </group>
           <group ref={armR} position={[-0.74, 0.28, 0]}>
-            <mesh geometry={GEO.sphere} material={mats.dark} scale={0.34} />
-            <mesh geometry={GEO.capsule} material={mats.shell} position={[-0.03, -0.38, 0]} scale={[0.2, 0.3, 0.2]} />
+            <Arm side={-1} shell={mats.shell} joint={mats.dark} metal={m.alu} />
           </group>
-          {/* thruster */}
-          <mesh
-            ref={flame}
-            geometry={GEO.cone}
-            material={mats.flame}
-            position={[0, -0.78, 0]}
-            rotation={[Math.PI, 0, 0]}
-            scale={[0.48, 0.5, 0.48]}
-          />
         </group>
 
         {/* neck */}
-        <mesh geometry={GEO.cyl} material={mats.dark} position={[0, 0.1, 0]} scale={[0.36, 0.2, 0.36]} />
+        <mesh geometry={GEO.cyl} material={mats.dark} castShadow receiveShadow position={[0, 0.1, 0]} scale={[0.36, 0.2, 0.36]} />
+
+        <Obj g={GEO.cyl} m={m.alu} p={[0, 0.045, 0]} s={[0.46, 0.05, 0.46]} />
 
         {/* head */}
         <group ref={head} position={[0, 0.85, 0]}>
-          <mesh geometry={geos.head} material={mats.shell} />
-          <mesh geometry={geos.visor} material={mats.visor} position={[0, 0.02, 0.6]} />
-          <group ref={eyes} position={[0, 0.06, 0.685]}>
-            <mesh ref={eyeL} geometry={GEO.sphere} material={m.glow} position={[-0.27, 0, 0]} scale={[EYE_W, EYE_H, 0.08]} />
-            <mesh ref={eyeR} geometry={GEO.sphere} material={m.glow} position={[0.27, 0, 0]} scale={[EYE_W, EYE_H, 0.08]} />
+          <mesh geometry={geos.head} material={mats.shell} castShadow receiveShadow />
+          <mesh geometry={geos.visor} material={mats.visor} castShadow receiveShadow position={[0, 0.02, 0.475]} />
+          <group ref={eyes} position={[0, 0.06, 0.622]}>
+            <mesh ref={eyeL} geometry={GEO.sphere} material={m.glow} position={[-0.24, 0, 0]} scale={[EYE_W, EYE_H, 0.02]} />
+            <mesh ref={eyeR} geometry={GEO.sphere} material={m.glow} position={[0.24, 0, 0]} scale={[EYE_W, EYE_H, 0.02]} />
             <mesh geometry={GEO.arc} material={m.glow} position={[0, -0.25, 0]} rotation={[0, 0, Math.PI]} scale={0.12} />
           </group>
           {/* ears */}
@@ -179,22 +177,21 @@ export default function Robot() {
             <mesh
               key={side}
               geometry={GEO.cyl}
-              material={m.core}
-              position={[side * 0.82, 0, 0]}
+              material={mats.dark} castShadow receiveShadow
+              position={[side * 0.79, 0, 0]}
               rotation={[0, 0, Math.PI / 2]}
-              scale={[0.4, 0.16, 0.4]}
+              scale={[0.36, 0.12, 0.36]}
             />
+          ))}
+          {[-1, 1].map((side) => (
+            <Obj key={side} g={GEO.cyl} m={m.alu} p={[side * 0.86, 0, 0]} r={[0, 0, Math.PI / 2]} s={[0.24, 0.03, 0.24]} />
           ))}
           {/* antenna */}
           <group ref={antenna} position={[0, 0.62, 0]}>
-            <mesh geometry={GEO.cyl} material={mats.dark} position={[0, 0.2, 0]} scale={[0.04, 0.4, 0.04]} />
-            <mesh geometry={GEO.sphere} material={m.glow} position={[0, 0.46, 0]} scale={0.14} />
+            <mesh geometry={GEO.cyl} material={mats.dark} castShadow receiveShadow position={[0, 0.12, 0]} scale={[0.035, 0.26, 0.035]} />
+            <mesh geometry={GEO.sphere} material={m.glow} position={[0, 0.28, 0]} scale={0.1} />
           </group>
         </group>
-
-        {/* orbit rings */}
-        <mesh ref={ring1} geometry={GEO.ring} material={m.glow} position={[0, 0.2, 0]} rotation={[1.2, 0, 0]} scale={1.55} />
-        <mesh ref={ring2} geometry={GEO.ring} material={m.ring2} position={[0, 0.2, 0]} rotation={[0.3, 0, 0.5]} scale={1.9} />
       </group>
     </group>
   );
