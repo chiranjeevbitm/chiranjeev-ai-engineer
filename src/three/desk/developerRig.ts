@@ -409,7 +409,7 @@ export class DeveloperRig {
     if (clock > this.blinkAt + 0.2) this.blinkAt = clock + (this.rand() < 0.15 ? 0.12 : 1.8 + this.rand() * 3.6);
     const b = clamp((clock - this.blinkAt) / 0.2, 0, 1);
     const lid = still ? 0 : Math.sin(Math.PI * b) ** 0.7;
-    const settled = Math.max(now.face?.blink ?? -0.2, this.screen * 0.14, this.mug.sip * 0.5);
+    const settled = Math.max(now.face?.blink ?? 0, this.screen * 0.14, this.mug.sip * 0.5);
     face.blink = damp(face.blink, settled, 5, dt);
     FACE.forEach((k, i) => (rig.face[i] = k === "blink" ? Math.max(face.blink, lid) : face[k]));
   }

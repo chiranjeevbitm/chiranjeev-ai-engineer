@@ -157,27 +157,33 @@ function Warmup({ ready }: { ready: boolean }) {
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
   useEffect(() => {
-    let cancelled = false;
-    gl.compileAsync(scene, camera)
-      .then(() => {
-        if (cancelled) return;
-        const hidden: THREE.Object3D[] = [];
-        scene.traverse((o) => {
-          if (!o.visible) {
-            hidden.push(o);
-            o.visible = true;
-          }
-        });
-        gl.setScissorTest(true);
-        gl.setScissor(0, 0, 1, 1);
-        gl.render(scene, camera);
-        gl.setScissorTest(false);
-        hidden.forEach((o) => (o.visible = false));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
+    let timer = 0;
+    const draw = () => {
+      const hidden: THREE.Object3D[] = [];
+      scene.traverse((o) => {
+        if (!o.visible) {
+          hidden.push(o);
+          o.visible = true;
+        }
+      });
+      gl.setScissorTest(true);
+      gl.setScissor(0, 0, 1, 1);
+      gl.render(scene, camera);
+      gl.setScissorTest(false);
+      hidden.forEach((o) => (o.visible = false));
     };
+    // Not compileAsync: its timer throws if a material goes away while it waits.
+    const materials = [...gl.compile(scene, camera)];
+    const pending = (m: THREE.Material) => {
+      const { currentProgram } = gl.properties.get(m) as { currentProgram?: { isReady(): boolean } };
+      return currentProgram ? !currentProgram.isReady() : false;
+    };
+    const wait = () => {
+      if (materials.some(pending)) timer = window.setTimeout(wait, 16);
+      else draw();
+    };
+    timer = window.setTimeout(wait, 16);
+    return () => clearTimeout(timer);
     // Again once the developer model has arrived.
   }, [gl, scene, camera, ready]);
   return null;
