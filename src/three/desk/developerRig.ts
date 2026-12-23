@@ -8,6 +8,7 @@ import type { GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clone as cloneRig } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { clamp, damp, seeded } from "../kit";
+import { combHair, softenSkin } from "./skin";
 import { FACE, GESTURES, ROUTINE, type FaceShape, type Gesture, type GestureName, type Hand } from "./gestures";
 
 export const MODEL = "/models/developer.glb";
@@ -27,6 +28,7 @@ const v2 = new THREE.Vector3();
 const v3 = new THREE.Vector3();
 const v4 = new THREE.Vector3();
 const v5 = new THREE.Vector3();
+const v6 = new THREE.Vector3();
 const q1 = new THREE.Quaternion();
 const q2 = new THREE.Quaternion();
 const q3 = new THREE.Quaternion();
@@ -257,7 +259,11 @@ function build(gltf: GLTF) {
   scene.traverse((o) => {
     const mesh = o as THREE.SkinnedMesh;
     if (!mesh.isMesh) return;
-    mesh.castShadow = true;
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    // Strands are too fine to throw useful shadows; the head under them does it.
+    mesh.castShadow = mesh.name !== "hair";
+    if (mesh.name === "head") softenSkin(material);
+    if (mesh.name === "hair") combHair(material);
     mesh.receiveShadow = true;
     mesh.frustumCulled = false; // the pose moves outside the bind-pose bounds
     if (mesh.morphTargetInfluences?.length) face = mesh.morphTargetInfluences;
@@ -280,7 +286,7 @@ function build(gltf: GLTF) {
     spine: bone("Spine1"),
     neck: looking("Neck"),
     head: looking("Head"),
-    eyes: [looking("LEye"), looking("REye")],
+    eyes: [looking("LEye"), looking("REye")].map((e) => ({ ...e, rest: e.bone.quaternion.clone() })),
     lips: [bone("MUpperLip"), bone("MBottomLip")],
   };
 }
@@ -375,7 +381,22 @@ export class DeveloperRig {
     };
     turn(neck, 0.35, limit * 0.5);
     turn(head, 0.7, limit);
-    eyes.forEach((e) => turn(e, 1, 0.42));
+    eyes.forEach((e) => turn(e, 1, 0.34));
+  }
+
+  /** Lets the eyes drift near straight ahead while the head is led by a recording. */
+  private wander(amount: number) {
+    if (amount < 0.002) return;
+    const { head, eyes } = this.rig;
+    const up = this.name === "think" ? 14 : -3;
+    const ahead = v2.copy(head.axis).applyQuaternion(head.bone.getWorldQuaternion(q1));
+    const side = v6.crossVectors(Y, ahead).normalize();
+    for (const { bone, axis } of eyes) {
+      const from = v4.copy(axis).applyQuaternion(bone.getWorldQuaternion(q1));
+      const to = v5.copy(ahead).multiplyScalar(100).addScaledVector(side, this.glance.x * 1.2);
+      to.y += up + this.glance.y;
+      swing(bone, from, to, amount, 0.3);
+    }
   }
 
   private express(dt: number, still: boolean) {
@@ -388,7 +409,7 @@ export class DeveloperRig {
     if (clock > this.blinkAt + 0.2) this.blinkAt = clock + (this.rand() < 0.15 ? 0.12 : 1.8 + this.rand() * 3.6);
     const b = clamp((clock - this.blinkAt) / 0.2, 0, 1);
     const lid = still ? 0 : Math.sin(Math.PI * b) ** 0.7;
-    const settled = Math.max(now.face?.blink ?? 0, this.screen * 0.14, this.mug.sip * 0.5);
+    const settled = Math.max(now.face?.blink ?? -0.2, this.screen * 0.14, this.mug.sip * 0.5);
     face.blink = damp(face.blink, settled, 5, dt);
     FACE.forEach((k, i) => (rig.face[i] = k === "blink" ? Math.max(face.blink, lid) : face[k]));
   }
@@ -431,6 +452,9 @@ export class DeveloperRig {
     }
     g.x = damp(g.x, g.tx, 14, dt);
     g.y = damp(g.y, g.ty, 14, dt);
+    // Eyes start from straight ahead every frame, or small turns would add up.
+    rig.eyes.forEach((e) => e.bone.quaternion.copy(e.rest));
+    this.wander(1 - Math.min(1, this.screen + this.viewer));
     this.look(rig.scene.localToWorld(v1.set(g.x, 88 + g.y, 64)).clone(), this.screen, 0.7);
     this.look(camera.getWorldPosition(v1).clone(), this.viewer, 1.1);
 

@@ -30,13 +30,6 @@ export const smooth = {
   docked: 0, // 0 on the hero, 1 once the page has moved on to content
 };
 
-// Where the stage sits this frame, so the robot can look at the cursor from there.
-export const stagePos = {
-  ndcX: 0, // stage centre on screen, -1 .. 1
-  ndcY: 0,
-  yaw: 0, // current turntable angle
-};
-
 // ---- Palette-aware scene colours -------------------------------------------
 // The scene follows the palette picked in the navbar (html[data-palette]).
 export interface SceneColors {

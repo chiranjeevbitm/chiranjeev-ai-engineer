@@ -3,7 +3,7 @@ please do not reuse it.
 
 The rest is adapted from the avatars Business_Male_02 and Business_Male_06 and nine seated
 motion-capture clips in the Microsoft Rocketbox avatar library (https://github.com/microsoft/Microsoft-Rocketbox).
-Changes: body and head combined, head reshaped and re-textured, re-exported as glTF, textures resized
+Changes: body and head combined, head reshaped and re-textured, hair strands added, re-exported as glTF, textures resized
 and re-toned, clips trimmed to body bones.
 
 MIT License

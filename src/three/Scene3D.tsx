@@ -19,7 +19,6 @@ import {
   seeded,
   smooth,
   smoothstep,
-  stagePos,
   useColors,
   useMats,
   type SceneColors,
@@ -263,10 +262,6 @@ function Stage({ children }: { children: ReactNode }) {
       5,
       dt,
     );
-
-    stagePos.ndcX = g.position.x / (viewport.width / 2);
-    stagePos.ndcY = centerY / (viewport.height / 2);
-    stagePos.yaw = turn.current!.rotation.y - face;
 
     const step = Math.round(clamp(smooth.progress, 0, 1) * ARC_SEGMENTS);
     if (step !== arcStep.current) {
