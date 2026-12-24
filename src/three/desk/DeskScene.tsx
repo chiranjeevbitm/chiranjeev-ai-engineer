@@ -8,6 +8,7 @@ import { Workspace } from "./Workspace";
 import { disposeDeskMats, makeDeskMats, paintDeskMats } from "./materials";
 import type { V3 } from "../kit";
 import { DeskLink } from "./link";
+import { Touch } from "./Touch";
 
 interface Props {
   dark: boolean;
@@ -66,17 +67,17 @@ export default function DeskScene({ dark, still = false, tower, desk = {}, stage
 
   return (
     <>
-      <group position={desk.p} rotation={[0, desk.r ?? 0, 0]} scale={desk.s ?? 1}>
+      <group ref={link.hold("desk")} position={desk.p} rotation={[0, desk.r ?? 0, 0]} scale={desk.s ?? 1}>
         <Contact p={[0, 0.004, 0.05]} s={[1.5, 1.5]} o={dark ? 0.5 : 0.28} />
         {!staged && <Contact p={[0, 0.003, 0.6]} s={[2.4, 1.3]} o={dark ? 0.4 : 0.16} />}
-        <Workspace m={m} still={still} link={link} />
+        <Workspace m={m} still={still} link={link} dark={dark} staged={staged} />
         <Suspense fallback={null}>
           <Developer still={still} link={link} greet={greet} />
           <Ready onReady={onReady} />
         </Suspense>
         {dark && !staged && <pointLight position={[0, 1.02, 0.42]} intensity={0.35} distance={1.4} color="#9fc6ff" />}
-        {dark && !staged && <pointLight position={[-0.51, 1.1, 0.72]} intensity={0.9} distance={2} color="#ffd9a0" />}
       </group>
+      {!still && <Touch link={link} dark={dark} reach={staged ? 1.25 : 5} />}
       {tower && (
         <group position={tower.p} rotation={[0, tower.r ?? 0, 0]} scale={tower.s ?? 1}>
           {!staged && <Contact p={[0, 0.002, 0.1]} s={[6.4, 5.4]} o={dark ? 0.5 : 0.22} />}

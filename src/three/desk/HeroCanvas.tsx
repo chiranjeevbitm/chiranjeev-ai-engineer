@@ -46,7 +46,7 @@ function Rig({ still }: { still: boolean }) {
     s.intro = damp(s.intro, 1, 1.4, dt);
     const drift = still ? 0 : Math.sin(s.t * 0.12) * 0.035;
     const yaw = 0.05 + s.x * 0.11 + drift + (1 - s.intro) * 0.22;
-    const pitch = 0.115 + s.y * 0.03;
+    const pitch = 0.16 + s.y * 0.03;
     // Wider frames can come closer; narrow ones step back to keep both in view.
     const aspect = size.width / size.height;
     const dist = Math.max(10.9, 11.1 / Math.max(0.6, aspect)) + (1 - s.intro) * 0.9;
@@ -118,7 +118,7 @@ export default function HeroCanvas({ dark, onReady }: { dark: boolean; onReady?:
         <DeskScene
           dark={dark}
           still={REDUCED}
-          desk={{ p: [-0.42, 0, 1.9], r: -0.66, s: 1.12 }}
+          desk={{ p: [-0.42, 0, 1.9], r: -0.46, s: 1.12 }}
           tower={{ p: [0.62, 0, -2.9], r: -0.34, s: 1 }}
           onReady={onSeated}
         />

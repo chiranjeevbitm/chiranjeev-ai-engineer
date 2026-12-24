@@ -7,7 +7,9 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import type { DeskMats } from "./materials";
 import { onStage, type V3 } from "../kit";
 import { Baked } from "../bake";
+import { Lamp, Leaves, Notebook, Phone } from "./DeskThings";
 import type { DeskLink } from "./link";
+import { NOTEBOOK } from "./page";
 import { MacBook } from "./MacBook";
 import { MUG_AT } from "./developerRig";
 
@@ -89,11 +91,7 @@ function useGeos() {
       soil: new THREE.CircleGeometry(0.062, 24),
       leaf: leafGeometry(),
       book: rbox(0.16, 0.014, 0.22, 0.004, 2),
-      pen: new THREE.CapsuleGeometry(0.0042, 0.13, 4, 10),
       phone: rbox(0.072, 0.008, 0.148, 0.0036, 3),
-      lampBar: rbox(0.34, 0.012, 0.03, 0.0055, 3),
-      lampGlow: rbox(0.31, 0.003, 0.018, 0.001, 1),
-      lampFoot: new THREE.CylinderGeometry(0.075, 0.08, 0.014, 40),
       blob: new THREE.PlaneGeometry(1, 1),
     };
   }, []);
@@ -154,7 +152,7 @@ function useEditor() {
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     const g = canvas.getContext("2d")!;
-    const draw = (typed: number) => {
+    const draw = (typed: number, passed = false) => {
       g.fillStyle = "#0b1622";
       g.fillRect(0, 0, 512, 324);
       g.fillStyle = "#101f2e";
@@ -181,6 +179,23 @@ function useEditor() {
           left -= n;
         }
       }
+      if (passed) {
+        g.fillStyle = "#14532d";
+        g.beginPath();
+        g.roundRect(176, 118, 262, 88, 16);
+        g.fill();
+        g.strokeStyle = "#4ade80";
+        g.lineWidth = 9;
+        g.lineCap = g.lineJoin = "round";
+        g.beginPath();
+        g.moveTo(202, 163);
+        g.lineTo(217, 178);
+        g.lineTo(243, 147);
+        g.stroke();
+        g.fillStyle = "#dcfce7";
+        g.font = "600 27px system-ui, sans-serif";
+        g.fillText("Tests passed", 262, 172);
+      }
       tex.needsUpdate = true;
     };
     draw(260);
@@ -190,18 +205,16 @@ function useEditor() {
   return ed;
 }
 
-const LEAVES = Array.from({ length: 11 }, (_, i) => ({
-  rot: [0.12 + (i % 3) * 0.17, i * 2.4, 0] as V3,
-  s: 0.75 + ((i * 37) % 10) / 22,
-}));
+const PLANT_AT: V3 = [-0.66, TABLE_Y, 0.45];
+const LAPTOP_AT: V3 = [0, TABLE_Y, 0.52];
 
-export function Workspace({ m, still, link }: { m: DeskMats; still: boolean; link: DeskLink }) {
-  const { holdMug } = link;
+export function Workspace({ m, still, link, dark, staged }: { m: DeskMats; still: boolean; link: DeskLink; dark: boolean; staged: boolean }) {
   const g = useGeos();
   const editor = useEditor();
   const root = useRef<THREE.Group>(null);
   const last = useRef(0);
   const typed = useRef(260);
+  const run = useRef({ seen: 0, t: 99, passed: false });
   const own = useMemo(
     () => ({
       coffee: new THREE.MeshStandardMaterial({ color: "#3a2214", roughness: 0.2 }),
@@ -223,19 +236,38 @@ export function Workspace({ m, still, link }: { m: DeskMats; still: boolean; lin
     if (t < last.current) last.current = 0; // the clock restarts when the canvas wakes up
     if (t - last.current < 0.11 || !onStage(root.current)) return;
     last.current = t;
-    if (link.typing < 0.4) return; // the code grows only while the hands type
-    typed.current += 1;
+    // A click on the laptop: a burst of code, then the tests run through.
+    const r = run.current;
+    if (link.clicks.laptop !== r.seen) {
+      r.seen = link.clicks.laptop;
+      r.t = 0;
+    }
+    r.t += 0.11;
+    const passed = r.t > 4 && r.t < 7.5;
+    if (passed !== r.passed) {
+      r.passed = passed;
+      editor.draw(typed.current, passed);
+    }
+    if (link.typing < 0.4 || passed) return; // the code grows only while the hands type
+    typed.current += r.t < 4 ? 5 : 1;
     editor.draw(typed.current);
   });
 
   return (
     <group ref={root}>
       {/* on the desk; the developer picks the mug up now and then */}
-      <group ref={holdMug} position={MUG_AT}>
+      <group ref={link.hold("mug")} position={MUG_AT}>
         <mesh geometry={g.mug} material={m.ceramic} castShadow receiveShadow />
         <mesh geometry={g.handle} material={m.ceramic} position={[0.026, 0.046, 0.0317]} rotation={[0, -0.884, -Math.PI * 0.575]} castShadow />
         <mesh geometry={g.coffee} material={own.coffee} position={[0, 0.078, 0]} rotation={[-Math.PI / 2, 0, 0]} />
       </group>
+      <Notebook link={link} />
+      <Phone m={m} link={link} body={g.phone} />
+      <Leaves m={m} link={link} leaf={g.leaf} />
+      <Lamp m={m} dark={dark} link={link} staged={staged} />
+      {/* stand where the still things below are, to be found by a click */}
+      <group ref={link.hold("laptop")} position={LAPTOP_AT} />
+      <group ref={link.hold("plant")} position={PLANT_AT} />
       <Baked>
         {/* desk */}
         <group position={[0, 0, 0.58]}>
@@ -249,32 +281,15 @@ export function Workspace({ m, still, link }: { m: DeskMats; still: boolean; lin
           <mesh geometry={g.beam} material={m.steel} position={[0, 0.69, 0]} castShadow />
         </group>
 
-        <group position={[0, TABLE_Y, 0.52]}>
+        <group position={LAPTOP_AT}>
           <MacBook screen={editor.tex} />
         </group>
 
-        <group position={[-0.36, TABLE_Y, 0.44]} rotation={[0, 0.22, 0]}>
-          <mesh geometry={g.book} material={own.cover} position={[0, 0.007, 0]} castShadow receiveShadow />
-          <mesh geometry={g.pen} material={m.steel} position={[0.02, 0.019, 0]} rotation={[Math.PI / 2, 0, 0.3]} castShadow />
-        </group>
-        <mesh geometry={g.phone} material={m.plastic} position={[0.47, TABLE_Y + 0.004, 0.55]} rotation={[0, -0.2, 0]} castShadow />
-        <group position={[-0.4, TABLE_Y, 0.72]} scale={0.74}>
+        <mesh geometry={g.book} material={own.cover} position={[NOTEBOOK.at.x, TABLE_Y + 0.007, NOTEBOOK.at.z]} rotation={[0, NOTEBOOK.turn, 0]} castShadow receiveShadow />
+        <group position={PLANT_AT} scale={0.74}>
           <mesh geometry={g.pot} material={m.ceramic} castShadow receiveShadow />
           <mesh geometry={g.soil} material={own.soil} position={[0, 0.097, 0]} rotation={[-Math.PI / 2, 0, 0]} />
-          {LEAVES.map((l, i) => (
-            <mesh key={i} geometry={g.leaf} material={m.leaf} position={[0, 0.09, 0]} rotation={[l.rot[0], l.rot[1], 0, "YXZ"]} scale={l.s} castShadow />
-          ))}
         </group>
-        {/* LED desk lamp */}
-        <group position={[-0.64, TABLE_Y, 0.74]} rotation={[0, Math.PI, 0]}>
-          <mesh geometry={g.lampFoot} material={m.steel} position={[0, 0.007, 0]} castShadow />
-          <mesh geometry={g.tube} material={m.steel} position={[0, 0.21, 0]} scale={[0.007, 0.4, 0.007]} castShadow />
-          <group position={[-0.13, 0.41, 0]}>
-            <mesh geometry={g.lampBar} material={m.steel} castShadow />
-            <mesh geometry={g.lampGlow} material={m.lamp} position={[0, -0.0065, 0]} />
-          </group>
-        </group>
-
         {/* chair */}
         <group position={[0, 0, -0.02]}>
           <mesh geometry={g.seat} material={m.fabric} position={[0, 0.42, 0.06]} castShadow receiveShadow />

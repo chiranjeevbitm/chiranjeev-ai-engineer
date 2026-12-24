@@ -88,6 +88,7 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
               <HeroCanvas dark={isDark} onReady={() => setReady(true)} />
             </Suspense>
           </SceneBoundary>
+          {ready && <p className="min-hint" aria-hidden="true">Try the cup, notebook or lamp</p>}
         </div>
       )}
     </section>

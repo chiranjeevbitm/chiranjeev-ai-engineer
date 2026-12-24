@@ -5,9 +5,9 @@ import { bindInput, onStageChange, stage, type SceneId } from "../three/input";
 // three.js and react-three-fiber are only downloaded when 3D mode is switched on.
 const Scene3D = lazy(() => import("../three/Scene3D"));
 
-// What the stage is showing, in words. The hero and the contact card say it themselves.
+// What the stage is showing, in words. The contact card says it itself.
 const CAPTIONS: Record<SceneId, string> = {
-  hero: "",
+  hero: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "" : "Move closer, or click the cup, notebook or lamp",
   agents: "Multi-agent systems · RAG · MCP",
   impact: "Impact by the numbers",
   office: "Deloitte · GenAI consulting",
@@ -58,7 +58,7 @@ export default function SceneLayer() {
         </Suspense>
       </SceneBoundary>
       {/* Names the backdrop beside the content. Only shown where the stage has its own column. */}
-      <div aria-hidden className="stage-caption hidden lg:flex">
+      <div aria-hidden className="stage-caption">
         <span key={active} className={caption ? "stage-caption-chip" : "hidden"}>
           {caption}
         </span>

@@ -240,6 +240,32 @@ html:not(.mode-minimal) [data-section] { overflow-x: clip; }
   border-color: var(--scene-card-border) !important;
 }
 
+/* The footer runs the full width otherwise, and its links would lie on the
+   figure that waves goodbye. */
+@media (min-width: 1024px) {
+  .mode-3d footer { padding-right: clamp(320px, 32vw, 600px); }
+}
+
+/* Says what a click on the desk does (see three/desk/Touch.tsx). */
+.desk-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 45;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.desk-tip[data-on] { opacity: 1; }
+
 .stage-caption { display: none; }
 
 /* From 1024px the diorama gets a column of its own on the right, and the
@@ -269,6 +295,7 @@ html:not(.mode-minimal) [data-section] { overflow-x: clip; }
   .mode-3d .stage-about-side > * { margin-top: 0 !important; }
 
   .mode-3d .stage-caption {
+    display: flex;
     position: fixed;
     right: 0;
     bottom: 7vh;

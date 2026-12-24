@@ -27,7 +27,7 @@ export default function Developer({ still = REDUCED, link, greet }: Props) {
 
   useFrame(({ camera }, dt) => {
     if (!onStage(rig.scene)) return;
-    rig.update(dt, still, camera, link.mug, greet?.() ?? false);
+    rig.update(dt, still, camera, link, greet?.() ?? false);
     link.setTyping(rig.typing);
   });
 

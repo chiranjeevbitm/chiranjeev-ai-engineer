@@ -2,8 +2,8 @@
 // motion capture; the others are solved live so the hands meet the real keys,
 // trackpad and mug.
 
-export type Hand = "clip" | "keys" | "pad" | "mug" | "hi";
-export type Gaze = "clip" | "screen" | "viewer";
+export type Hand = "clip" | "keys" | "pad" | "mug" | "pen" | "hi";
+export type Gaze = "clip" | "screen" | "viewer" | "page";
 
 /** Order of the face shapes in developer.glb. */
 export const FACE = ["blink", "smile", "squint", "jaw", "browUp", "browDown"] as const;
@@ -30,6 +30,10 @@ export const GESTURES = {
   nod: { seconds: 3.2, left: "keys", right: "keys", gaze: "screen", lean: 0.5, face: { smile: 0.9, browUp: 0.25 } },
   coffee: { seconds: 7.6, left: "mug", right: "keys", gaze: "screen" },
   wave: { seconds: 3.6, left: "keys", right: "hi", gaze: "viewer", face: { smile: 1.15, squint: 0.5, browUp: 0.3 } },
+  write: { seconds: 8.2, left: "keys", right: "pen", gaze: "page", lean: -2, face: { squint: 0.12 } },
+  // Answers to a click on the laptop and on the face.
+  rush: { seconds: 3.4, left: "keys", right: "keys", gaze: "screen", lean: -0.6, typing: 1, face: { browDown: 0.35, squint: 0.2 } },
+  poke: { seconds: 3, left: "keys", right: "keys", gaze: "viewer" },
   think: { clip: "think", left: "clip", right: "clip", gaze: "clip", face: { browDown: 0.35 } },
   look: { clip: "look", left: "clip", right: "clip", gaze: "clip", face: { browUp: 0.25 } },
   scratch: { clip: "scratch", left: "clip", right: "clip", gaze: "clip", face: { browDown: 0.6 } },
@@ -42,10 +46,13 @@ export const GESTURES = {
 
 export type GestureName = keyof typeof GESTURES;
 
-/** A working day in about two and a half minutes, then round again. */
+/** A working day in under three minutes, then round again. */
 export const ROUTINE: GestureName[] = [
   "wave", "type", "focus", "type", "think", "type", "scroll", "nod",
-  "coffee", "type", "look", "type", "scratch", "focus", "type", "nod",
+  "coffee", "type", "look", "type", "write", "type", "scratch", "focus", "type", "nod",
   "wave", "scroll", "neck", "type", "chin", "scroll", "shrug", "type",
   "hair", "type", "focus", "rest",
 ];
+
+/** While a visitor points at him he stays with things that leave his face free. */
+export const ATTENTIVE: GestureName[] = ["type", "nod", "type", "scroll"];
