@@ -101,7 +101,7 @@ export const projects: Project[] = [
     title: "Arogya Rx for Dr. Deepak Kumar's Clinic",
     tagline: "Full clinic OPD system running at Arogya Clinic, Muzaffarpur",
     description:
-      "The production build of Arogya Rx for Dr. Deepak Kumar (MBBS, MD General Medicine) at Arogya Clinic, Muzaffarpur. One system covers the day: a 14-day appointment book with WhatsApp reminders, online and WhatsApp bookings with photo intake of old prescriptions and lab reports, a token queue with one-tap templates and Hinglish voice-to-prescription, medicine search with Jan Aushadhi prices and allergy, duplicate and interaction checks, Hindi dose lines, and print, PDF or WhatsApp delivery on the doctor's own letterhead. It also keeps a patient timeline with HbA1c, BP and sugar trends, billing with UPI receipts and CSV export, and a public booking page. \"Ask Arogya\" answers plain-language questions over the clinic's own records. Role-based logins for doctor, reception and admin, an activity log, and a letterhead studio for layout, logo and signature.",
+      "The production build of Arogya Rx for Dr. Deepak Kumar (MBBS, MD General Medicine) at Arogya Clinic, Muzaffarpur. One system covers the day: a 14-day appointment book with WhatsApp reminders, online and WhatsApp bookings with photo intake of old prescriptions and lab reports, a token queue with one-tap templates and Hinglish voice-to-prescription, medicine search with Jan Aushadhi prices and allergy, duplicate and interaction checks, Hindi dose lines, and print, PDF or WhatsApp delivery on the doctor's own letterhead, with patient details laid out like the ITM Hospital OPD parchi and a free-text instruction that can replace the structured dose line when a doctor needs it. It also keeps a patient timeline with HbA1c, BP and sugar trends, billing with UPI receipts and CSV export, and a public booking page. \"Ask Arogya\" answers plain-language questions over the clinic's own records. Role-based logins for doctor, reception and admin, an activity log, and a letterhead studio for layout, logo and signature.",
     category: "Data Engineering",
     tags: ["Healthcare", "Hindi + English", "Voice-to-Rx", "WhatsApp", "React", "TypeScript", "Hono", "Supabase", "Vercel"],
     image: "/images/opt/arogya-rx-dr-deepak.jpg",
@@ -122,7 +122,7 @@ export const projects: Project[] = [
     title: "ITM Hospital HMS",
     tagline: "Hospital management system for I.T. Memorial Hospital, Muzaffarpur",
     description:
-      "A hospital management system built with and for I.T. Memorial Hospital in Muzaffarpur, Bihar, now running in production. It covers OPD registration and an appointments queue, coded diagnoses, IPD with ward categories, ward and care teams and NEWS2 vital charts, pharmacy, lab and discharge PDFs, document scanning, voice dictation for doctors and selfie-plus-location staff check-in. Access is role based: any doctor can look up a registered patient, but only the care team edits clinical work. The v2 stack is React + Vite and FastAPI on Azure (Static Web App, App Service, PostgreSQL, Blob Storage), shipped through GitHub Actions with a separate UAT environment. Before release it passed 132 API, 54 web and 108 browser checks, a load test and a role-by-role evaluation of a full hospital day.",
+      "A hospital management system built with and for I.T. Memorial Hospital in Muzaffarpur, Bihar, now running in production. It covers OPD registration and an appointments queue, coded diagnoses, IPD with ward categories, ward and care teams and NEWS2 vital charts, pharmacy, lab and discharge PDFs, document scanning, voice dictation for doctors and selfie-plus-location staff check-in. Access is role based: any doctor can look up a registered patient, but only the care team edits clinical work. Safety checks sit in each role: admitting a patient to a ward of the other sex asks for confirmation, pharmacy refuses a sale above the batch MRP, and lab and X-ray results lock once released, with critical X-ray findings alerting the doctor, ward and owner. The v2 stack is React + Vite and FastAPI on Azure (Static Web App, App Service, PostgreSQL, Blob Storage), shipped through GitHub Actions with a separate UAT environment. Before release it passed 132 API, 54 web and 108 browser checks, a load test and a role-by-role evaluation of a full hospital day.",
     category: "Data Engineering",
     tags: ["Healthcare", "React", "FastAPI", "PostgreSQL", "Azure", "GitHub Actions", "Voice Dictation"],
     featured: true,
@@ -214,6 +214,27 @@ export const projects: Project[] = [
     ],
     links: {
       demo: "https://shalvi-deepak-wedding.vercel.app"
+    }
+  },
+  {
+    id: "slm-research",
+    title: "SLM Research: Small Language Models for Agentic AI",
+    tagline: "NVIDIA's paper as an interactive 3D route map, every claim linked to its source",
+    description:
+      "A single long page that walks through NVIDIA's paper Small Language Models are the Future of Agentic AI as a route map: steps on the left and a small 3D scene for each section on the right, on phones too. It covers the claim, the seven arguments, the models cited, the objections, the six-step method and the case studies, then my own view of when small models win. Every claim taken from the paper has an (i): pointing at it shows the paragraph it comes from with a thumbnail of the page, and clicking opens the PDF in a window at that spot with the key phrase highlighted. A timeline tracks the paper's versions and the research and industry moves around it, swipeable card decks and practice questions help it stick, and papers and websites open in a window over the page. If WebGL fails, the 3D falls back to text.",
+    category: "Interactive Web",
+    tags: ["Three.js", "pdf.js", "Small Language Models", "Agentic AI", "Research", "GitHub Pages"],
+    featured: true,
+    status: "Live",
+    impact: [
+      { metric: "Paper", value: "arXiv 2506.02153v3" },
+      { metric: "Claims", value: "Linked to the PDF" },
+      { metric: "Study cards", value: "90 + 30 + 50" },
+      { metric: "3D", value: "Text fallback" }
+    ],
+    links: {
+      demo: "https://chiranjeevbitm.github.io/slm-research/",
+      github: "https://github.com/chiranjeevbitm/chiranjeevbitm.github.io"
     }
   },
   {
