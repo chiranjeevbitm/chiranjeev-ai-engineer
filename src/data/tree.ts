@@ -7,7 +7,7 @@ import { certifications } from "./projects";
 import { roleItems } from "./roles";
 import { healthcareItems, healthcareMoreItems, projectItems, skillItems, type WorkItem } from "./work";
 
-export type BranchKind = "study" | "company" | "certs" | "health" | "own" | "open";
+export type BranchKind = "study" | "company" | "certs" | "health" | "own" | "open" | "latest";
 
 export interface Branch {
   id: string;
@@ -21,6 +21,9 @@ export interface Branch {
   flowers: { name: string; item: WorkItem }[];
 }
 
+/** The year the counter ends on, once the tree is grown. */
+export const LAST_YEAR = 2027;
+
 /** Flower colours. They stay the same in every theme. */
 export const KINDS: Record<BranchKind, { label: string; color: string }> = {
   study: { label: "Studies", color: "#fff3e2" },
@@ -29,6 +32,7 @@ export const KINDS: Record<BranchKind, { label: string; color: string }> = {
   health: { label: "Healthcare", color: "#ff8468" },
   own: { label: "More projects", color: "#c7a6ff" },
   open: { label: "Open source", color: "#8fc7ff" },
+  latest: { label: "Latest work", color: "#55dcc8" },
 };
 
 const item = (id: string, title: string, category: string, line: string, more: Partial<WorkItem> = {}): WorkItem => ({
@@ -167,7 +171,6 @@ export const branches: Branch[] = [
         projectItems,
         "revit-copilot-agent",
         "copilot-core-sdk",
-        "guardian-observability-sdks",
         "ascend-agentic-harness",
         "medallion-agentic-pipeline",
         "ai-drawing-diff-pipeline",
@@ -205,5 +208,23 @@ export const branches: Branch[] = [
     kind: "open",
     item: item("open", "Open source", "Open source", "Skills, plugins and an MCP server for Claude, with public code."),
     flowers: skillItems.map((i) => flower(i)),
+  },
+  {
+    id: "latest",
+    name: "Latest work",
+    when: `2026 to ${LAST_YEAR}`,
+    from: 2026,
+    kind: "latest",
+    item: item("latest", "Latest work", "Latest work", "Observability and guardrails for AI apps on the Azure stack, and research on small language models."),
+    flowers: [
+      flower(
+        item("observability", "Observability on Azure", "Latest work", "Seeing what every AI app on the Azure stack does, request by request.", {
+          groups: [{ title: "Built so far", items: [SYSTEMS[4], ...job("Deloitte").groups!.flatMap((g) => g.items).filter((i) => i.includes("Observability SDKs"))] }],
+        }),
+      ),
+      ...pick(projectItems, "guardian-observability-sdks"),
+      flower(item("slm", "SLM research", "Latest work", "Research on small language models (SLMs) and the papers behind them.", { status: "In progress" })),
+      flower(item("fine-tuning", "Fine-tuning", "Latest work", "Research on fine-tuning language models.", { status: "In progress" })),
+    ],
   },
 ];

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { branches, KINDS } from "../../data/tree";
+import { branches, KINDS, LAST_YEAR } from "../../data/tree";
 import { REDUCED } from "../kit";
 import { FirstPaint, Pace } from "../pace";
 import { Eye, FOV, type Insets } from "./eye";
@@ -31,7 +31,18 @@ interface Props {
   onReady: () => void;
 }
 
-const YEARS = branches.map((b) => b.from ?? 0);
+/** The year the tree has reached: branches start in their own year, and it counts on in between. */
+function yearAt(growth: number, spots: Spot[]): string {
+  let at = -1;
+  let year = 0;
+  const steps = branches.flatMap((b, i) => (b.from ? [{ at: spots.find((s) => s.branch === i && s.node < 0)!.grow - 0.2, year: b.from }] : []));
+  for (const next of [...steps, { at: 0.8, year: LAST_YEAR }]) {
+    if (growth < next.at) return year ? String(Math.floor(year + ((next.year - year) * (growth - at)) / (next.at - at))) : "";
+    at = next.at;
+    year = next.year;
+  }
+  return String(LAST_YEAR);
+}
 
 /** Follows the flowers with their names and finds the one under the pointer. */
 class Names {
@@ -63,7 +74,7 @@ class Names {
     if (this.stage.style.cursor !== cursor) this.stage.style.cursor = cursor;
   }
 
-  /** The year the tree has reached, or nothing once it is grown. */
+  /** The year beside the tree; nothing hides it. */
   setYear(text: string) {
     if (text === this.said) return;
     this.said = text;
@@ -161,7 +172,7 @@ function Garden({ focus, insets, round, stage, names, year, onPick, dark }: Prop
   const [world] = useState(
     () => new TreeWorld({ flowers: branches.map((b) => b.flowers.length), colors: branches.map((b) => KINDS[b.kind].color), small: window.innerWidth < 768, still: REDUCED }),
   );
-  const [eye] = useState(() => new Eye(REDUCED));
+  const [eye] = useState(() => new Eye(REDUCED, world.spots.find((s) => s.branch === branches.length - 1)!.out));
   const tags = useRef<Names | null>(null);
   const now = useRef({ focus, insets });
 
@@ -222,8 +233,7 @@ function Garden({ focus, insets, round, stage, names, year, onPick, dark }: Prop
     t.setCursor(eye.dragging ? "grabbing" : hot >= 0 ? "pointer" : "grab");
     t.update(camera, width, height, dt, f, world.growth, edge);
 
-    const reached = world.growth > 0.9 ? 0 : Math.max(...YEARS.map((y, i) => (y && world.spots.find((s) => s.branch === i)!.grow - 0.2 < world.growth ? y : 0)));
-    t.setYear(reached ? String(reached) : "");
+    t.setYear(yearAt(world.growth, world.spots));
   });
 
   return <primitive object={world.group} />;

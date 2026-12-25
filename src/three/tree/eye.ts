@@ -36,8 +36,10 @@ export class Eye {
   private insets: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
   private still: boolean;
 
-  constructor(still: boolean) {
+  /** `front` is what the first look is at, seen a little from the side. */
+  constructor(still: boolean, front: THREE.Vector3) {
     this.still = still;
+    this.goal.yaw = Math.atan2(front.x, front.z) + 0.3;
   }
 
   setInsets(i: Insets) {
