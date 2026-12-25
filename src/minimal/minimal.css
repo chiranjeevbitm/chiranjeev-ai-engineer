@@ -48,7 +48,7 @@
   mask-image: linear-gradient(to right, transparent, #000 5%, #000 93%, transparent);
 }
 .min-hero-scene[data-ready] { opacity: 1; }
-.min-hint { position: absolute; right: 1.25rem; bottom: 0.9rem; margin: 0; font-size: 0.78rem; color: var(--text-muted); pointer-events: none; }
+.min-hint { position: absolute; right: 12%; bottom: 0.9rem; margin: 0; font-size: 0.78rem; color: var(--text-muted); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .min-hint { display: none; } }
 
 .min-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 1rem; border-block: 1px solid var(--row-line); }
@@ -63,7 +63,8 @@
 .min-side h2 { font-size: 1.6rem; font-weight: 600; line-height: 1.15; }
 .min-side p { margin-top: 0.6rem; font-size: 0.925rem; line-height: 1.5; color: var(--text-muted); }
 .min-main > h3 { margin: 2.75rem 0 0.75rem; font-size: 1.0625rem; font-weight: 600; }
-.minimal .work-row { padding-inline: 0.25rem; }
+.minimal .work-row, .minimal .case { padding-inline: 0.25rem; }
+.minimal .work-all { padding-inline: 0.25rem; }
 .minimal .work-row-title { font-size: 1.0125rem; font-weight: 600; letter-spacing: -0.01em; }
 
 .min-lines, .min-skills { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--row-line); font-size: 0.95rem; line-height: 1.55; }
@@ -74,10 +75,6 @@
 .min-skills dd a { color: var(--text); }
 
 .min-contact { margin: 7rem 0 0; padding: 4rem 0 5rem; border-top: 1px solid var(--row-line); }
-.min-contact h2 { max-width: 18ch; font-size: clamp(1.9rem, 4.2vw, 3.1rem); font-weight: 600; line-height: 1.06; text-wrap: balance; }
-.min-contact p { margin-top: 1rem; max-width: 34rem; font-size: 1.05rem; line-height: 1.5; color: var(--text-muted); }
-.min-mail { display: inline-flex; align-items: center; min-height: 2.9rem; padding: 0 1.4rem; border-radius: 999px; background: var(--text); color: var(--pal-page); font-weight: 600; }
-.min-mail:hover { background: color-mix(in srgb, var(--text) 86%, var(--bg)); }
 
 @media (max-width: 1023px) {
   .min-section { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-top: 5.5rem; }

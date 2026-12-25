@@ -235,15 +235,15 @@ html:not(.mode-minimal) [data-section] { overflow-x: clip; }
   border-radius: 8px;
 }
 
-.mode-3d footer {
-  background: var(--scene-nav) !important;
-  border-color: var(--scene-card-border) !important;
-}
+.site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 2rem; max-width: 1280px; margin: 0 auto; padding: 1.5rem 20px 2rem; font-size: 0.875rem; color: var(--text-muted); }
+@media (min-width: 768px) { .site-footer { padding-inline: 64px 88px; } }
+.mode-minimal .site-footer { max-width: 1200px; padding-inline: 1.5rem 5.5rem; border-top: 1px solid var(--row-line); }
+.mode-3d .site-footer { max-width: none; background: var(--scene-base); }
 
 /* The footer runs the full width otherwise, and its links would lie on the
    figure that waves goodbye. */
 @media (min-width: 1024px) {
-  .mode-3d footer { padding-right: clamp(320px, 32vw, 600px); }
+  .mode-3d .site-footer { padding-right: clamp(320px, 32vw, 600px); }
 }
 
 /* Says what a click on the desk does (see three/desk/Touch.tsx). */
@@ -265,6 +265,10 @@ html:not(.mode-minimal) [data-section] { overflow-x: clip; }
   transition: opacity 0.16s ease;
 }
 .desk-tip[data-on] { opacity: 1; }
+
+.mode-3d [data-grab] { cursor: grab; }
+.mode-3d [data-grab="held"] { cursor: grabbing; }
+html[data-turned] .stage-caption-drag { display: none; }
 
 .stage-caption { display: none; }
 
@@ -310,10 +314,8 @@ html:not(.mode-minimal) [data-section] { overflow-x: clip; }
     border: 1px solid var(--scene-card-border);
     background: var(--scene-card);
     color: var(--text-muted);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 500;
     white-space: nowrap;
     animation: stage-caption-in 0.35s ease-out both;
   }

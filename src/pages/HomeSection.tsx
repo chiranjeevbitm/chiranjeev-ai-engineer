@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Award, BookOpen, Code2, ExternalLink } from "lucide-react";
+import { Award, BookOpen, Gauge, GraduationCap, Layers, Medal, ShoppingCart, Target, Timer, Users } from "lucide-react";
 import { Collapsible, ToggleButton } from "../components/Collapsible";
 import { useMode } from "../context/ModeContext";
+import "./home.css";
 import CodeBlock from "../components/CodeBlock";
-import AIStatusBar from "../components/AIStatusBar";
 import AnimatedBlobs from "../components/AnimatedBlobs";
 import MagneticButton from "../components/MagneticButton";
+import StatGrid, { type Stat } from "../components/StatGrid";
 import LiveButton from "../components/work/LiveButton";
 
 interface Props {
@@ -14,43 +15,27 @@ interface Props {
   onOpenResume: () => void;
 }
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.08 },
-  },
-};
-
-const statVariants = {
-  hidden: { opacity: 0, scale: 0.8 },
-  visible: { opacity: 1, scale: 1, transition: { duration: 0.4, ease: "easeOut" as const } },
-};
+const impactStats: Stat[] = [
+  { value: "1,000+", label: "AI practitioners trained", icon: GraduationCap },
+  { value: "500+", label: "developers served inside Autodesk Revit", icon: Users },
+  { value: "50%", label: "less time to turn a proposal around", icon: Timer },
+  { value: "10+", label: "POCs and pipelines built", icon: Layers },
+  { value: "-45%", label: "NLQ-to-SQL query latency", icon: Gauge },
+  { value: "+35%", label: "retrieval precision in RAG", icon: Target },
+  { value: "95%", label: "item-match accuracy across 50K+ SKUs", icon: ShoppingCart },
+  { value: "Top 20", label: "of about 1,000 teams, Agentic AI Hackathon", icon: Medal },
+];
 
 export default function HomeSection({ onNavigate }: Props) {
   const { is3D } = useMode();
-  const [aboutOpen, setAboutOpen] = useState(false);
-  const [moreStats, setMoreStats] = useState(false);
-
-  const impactStats = [
-    { value: "1000+", label: "AI Practitioners Trained", icon: "🎓" },
-    { value: "10+", label: "POCs and Pipelines Built", icon: "🧩" },
-    { value: "500+", label: "Developers Served (Revit)", icon: "🚀" },
-    { value: "50%", label: "Proposal Time Reduction", icon: "⚡" },
-  ];
-  const moreImpactStats = [
-    { value: "-45%", label: "NLQ-to-SQL Query Latency", icon: "⏱️" },
-    { value: "+35%", label: "Retrieval Precision (RAG)", icon: "🎯" },
-    { value: "95%", label: "Item-Match Accuracy, 50K+ SKUs", icon: "🛒" },
-    { value: "Top 20", label: "Agentic AI Hackathon, ~1,000 Teams", icon: "🏅" },
-  ];
+  const [aboutOpen, setAboutOpen] = useState(!is3D && window.innerWidth >= 768);
 
   return (
     <div className="min-h-screen bg-grid-light selection:bg-primary/20 bg-background text-on-background dark:bg-[#131313] relative">
       {/* In 3D mode the WebGL scene is the backdrop, so the blurred blobs are left out. */}
       {!is3D && <AnimatedBlobs />}
       {/* Hero Section */}
-      <section data-scene="hero" className={`relative min-h-screen md:min-h-screen flex flex-col justify-center md:justify-center items-center ${is3D ? "lg:items-start" : ""} px-margin-mobile md:px-margin-desktop py-12 md:py-24 overflow-visible md:overflow-hidden ${is3D ? "pt-[36vh] lg:pt-32" : "pt-24 md:pt-32"} snap-start`}>
+      <section data-scene="hero" className="hero snap-start">
         {/* Parallax glow */}
         {!is3D && (
           <motion.div
@@ -61,105 +46,43 @@ export default function HomeSection({ onNavigate }: Props) {
             transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
           />
         )}
-        <div className={`relative z-10 text-center max-w-4xl ${is3D ? "lg:text-left lg:max-w-xl xl:max-w-2xl lg:ml-[max(0px,calc((100%-1152px)/2))]" : ""}`}>
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="mb-3"
-          >
-            <AIStatusBar />
-          </motion.div>
-          
-          {/* Badge Row */}
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-            className={`flex flex-wrap justify-center gap-3 mb-8 ${is3D ? "lg:justify-start" : ""}`}
-          >
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/20 bg-white/60 backdrop-blur-md text-primary font-code-sm text-code-sm shadow-sm dark:bg-white/5">
-              <span className="material-symbols-outlined text-[16px]">verified</span>
-              Available for Strategic AI Consulting
-            </span>
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 backdrop-blur-md text-purple-700 dark:text-purple-400 font-code-sm text-code-sm shadow-sm">
-              <span className="w-2 h-2 bg-purple-400 rounded-full animate-pulse" />
-              NVIDIA Certified Agentic AI
-            </span>
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 backdrop-blur-md text-orange-700 dark:text-orange-400 font-code-sm text-code-sm shadow-sm">
-              <span className="material-symbols-outlined text-[16px]">verified</span>
-              Claude Certified Developer
-            </span>
-          </motion.div>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="font-headline-xl text-headline-xl mb-6 tracking-tight"
-          >
-            <span className="text-[var(--on-surface)]">Chiranjeev Kumar</span>
-            <br />
-            <span className="text-gradient">Data Science Consultant @ Deloitte</span>
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className={`font-body-md text-body-md text-[var(--on-surface-variant)] max-w-2xl mx-auto mb-6 ${is3D ? "lg:mx-0" : ""}`}
-          >
-            Production GenAI Specialist building enterprise-scale multi-agent systems, 
-            RAG pipelines, and MCP architectures. <strong className="text-[var(--on-surface)]">Master's in AI/ML</strong> | 
-            <strong className="text-purple-700 dark:text-purple-400"> NVIDIA Certified</strong> | 
-            <strong className="text-[var(--on-surface)]"> Top 0.5% Kaggle</strong>
-          </motion.p>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.25 }}
-            className={`font-body-md text-body-md text-[var(--on-surface-variant)] max-w-2xl mx-auto mb-6 ${is3D ? "lg:mx-0" : ""}`}
-          >
-            Outside Deloitte I build healthcare software for Bihar: a hospital management system live at
-            I.T. Memorial Hospital, the Arogya Rx prescription app in clinic use, and an ABDM gateway in
-            sandbox testing.{" "}
-            <button
-              type="button"
-              onClick={() => onNavigate("healthcare")}
-              className="inline !min-h-0 !min-w-0 font-semibold text-emerald-700 underline underline-offset-4 hover:brightness-110 dark:text-emerald-400"
-            >
-              See my healthcare work
+        <div className="hero-text">
+          <p className="hero-open">
+            <i className="live-dot live-dot-pulse" aria-hidden />
+            Available for AI consulting
+          </p>
+          <h1 className="hero-name">
+            Chiranjeev Kumar
+            <span>Data Science Consultant at Deloitte</span>
+          </h1>
+          <p className="hero-lead">
+            I build multi-agent systems, RAG pipelines and MCP servers that run in production. Outside Deloitte I build{" "}
+            <button type="button" onClick={() => onNavigate("healthcare")}>
+              healthcare software for Bihar
             </button>
-          </motion.p>
-          {!is3D && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-            >
-              <CodeBlock />
-            </motion.div>
-          )}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className={`flex flex-col sm:flex-row gap-4 justify-center mt-10 ${is3D ? "lg:justify-start" : ""}`}
-          >
-            <MagneticButton
-              onClick={() => onNavigate("projects")}
-              className="px-8 py-4 bg-primary text-on-primary text-[15px] font-semibold rounded-xl shadow-xl shadow-primary/20 dark:bg-[#d0bcff] dark:text-[#3c0091]"
-            >
-              Explore My Work
+            , now running at a hospital and a clinic.
+          </p>
+          <div className="hero-actions">
+            <MagneticButton onClick={() => onNavigate("projects")} className="hero-main">
+              See my work
             </MagneticButton>
-            <MagneticButton
-              onClick={() => onNavigate("experience")}
-              className="px-8 py-4 bg-white/60 backdrop-blur-md border border-white text-[var(--on-surface)] text-[15px] font-semibold rounded-xl dark:bg-white/5 dark:border-white/10 text-[var(--on-surface)]"
-            >
-              My Journey
+            <MagneticButton onClick={() => onNavigate("contact")} className="hero-second">
+              Get in touch
             </MagneticButton>
-            <LiveButton label="See live work" className="live-button-hero" />
-          </motion.div>
+            <LiveButton label="Live now" className="live-button-hero" />
+          </div>
+          <ul className="hero-proof">
+            <li>Master's in AI/ML</li>
+            <li>NVIDIA Certified, Agentic AI</li>
+            <li>Claude Certified Developer</li>
+            <li>Top 0.5% on Kaggle</li>
+          </ul>
         </div>
+        {!is3D && (
+          <div className="hero-side">
+            <CodeBlock />
+          </div>
+        )}
       </section>
 
       {/* About Section */}
@@ -181,7 +104,7 @@ export default function HomeSection({ onNavigate }: Props) {
             className="md:col-span-2 glass-card-light p-10 rounded-xl glow-hover-light transition-all"
           >
             <h2 className="font-headline-lg text-headline-lg text-primary dark:text-[#d0bcff] mb-6">
-              Production GenAI Specialist
+              About me
             </h2>
             <div className="space-y-4 font-body-md text-body-md text-on-surface-variant leading-relaxed text-[var(--on-surface-variant)]">
               <p>
@@ -217,24 +140,6 @@ export default function HomeSection({ onNavigate }: Props) {
                 My mission: Make AI accessible, practical, and impactful — from classroom teachers in Bihar to Fortune 500 enterprises.
               </p>
             </div>
-            <div className="flex flex-wrap gap-3 mt-6">
-              <a
-                href="https://linkedin.com/in/chiranjeev-kumar-07071997"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 border border-primary/20 text-primary dark:text-[#d0bcff] rounded-lg hover:bg-primary/20 transition-all font-label-caps text-label-caps"
-              >
-                <ExternalLink className="w-4 h-4" /> Connect on LinkedIn
-              </a>
-              <a
-                href="https://github.com/chiranjeevbitm"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 text-[var(--on-surface)] rounded-lg hover:bg-white/10 transition-all font-label-caps text-label-caps"
-              >
-                <Code2 className="w-4 h-4" /> View GitHub
-              </a>
-            </div>
           </motion.div>
           <motion.div
             initial={{ opacity: 0, x: 30 }}
@@ -244,8 +149,8 @@ export default function HomeSection({ onNavigate }: Props) {
             className="space-y-4 stage-about-side"
           >
             <div data-scene="education" className="glass-card-light p-8 rounded-xl glow-hover-light transition-all">
-              <div className="font-label-caps text-label-caps text-secondary dark:text-[#4cd7f6] mb-2 flex items-center gap-2">
-                <BookOpen className="w-4 h-4" /> EDUCATION
+              <div className="text-sm font-semibold text-secondary dark:text-[#4cd7f6] mb-2 flex items-center gap-2">
+                <BookOpen className="w-4 h-4" /> Education
               </div>
               <div className="font-headline-lg text-headline-lg text-[var(--on-surface)] mb-1 tracking-tighter">Master's in ML & AI — LJMU</div>
               <div className="font-body-md text-body-md text-[var(--on-surface-variant)] mb-4">Liverpool John Moores University</div>
@@ -256,7 +161,7 @@ export default function HomeSection({ onNavigate }: Props) {
                   </div>
                   <div>
                     <div className="font-body-md text-body-md text-[var(--on-surface)] text-sm font-semibold">IIIT Bangalore</div>
-                    <div className="font-code-sm text-code-sm text-[var(--on-surface-variant)] text-xs">PG Diploma, 3.5/4.0 GPA</div>
+                    <div className="text-xs text-[var(--on-surface-variant)]">PG Diploma, 3.5/4.0 GPA</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -265,17 +170,17 @@ export default function HomeSection({ onNavigate }: Props) {
                   </div>
                   <div>
                     <div className="font-body-md text-body-md text-[var(--on-surface)] text-sm font-semibold">BIT Mesra</div>
-                    <div className="font-code-sm text-code-sm text-[var(--on-surface-variant)] text-xs">B.E. Computer Science, 7.8/10</div>
+                    <div className="text-xs text-[var(--on-surface-variant)]">B.E. Computer Science, 7.8/10</div>
                   </div>
                 </div>
               </div>
             </div>
             <div data-scene="certs" className="glass-card-light p-8 rounded-xl glow-hover-light transition-all">
-              <div className="font-label-caps text-label-caps text-purple-700 dark:text-purple-400 mb-2 flex items-center gap-2">
-                <Award className="w-4 h-4" /> CERTIFIED
+              <div className="text-sm font-semibold text-purple-700 dark:text-purple-400 mb-2 flex items-center gap-2">
+                <Award className="w-4 h-4" /> Certified
               </div>
               <div className="font-body-md text-body-md text-[var(--on-surface)] font-semibold mb-2">Claude Certified Developer Associate</div>
-              <div className="font-code-sm text-code-sm text-[var(--on-surface-variant)]">Anthropic (Developer Associate, Architect, Foundations) • NVIDIA Certified Professional — Agentic AI</div>
+              <div className="text-sm text-[var(--on-surface-variant)]">Anthropic (Developer Associate, Architect, Foundations) • NVIDIA Certified Professional — Agentic AI</div>
               <div className="mt-4 flex flex-wrap gap-2">
                 {["Claude", "Agentic AI", "Multimodal", "LLMs", "DGX"].map((b) => (
                   <span key={b} className="px-2 py-1 bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-400 text-xs rounded-lg font-code-sm">{b}</span>
@@ -292,7 +197,7 @@ export default function HomeSection({ onNavigate }: Props) {
         whileInView={{ opacity: 1 }}
         viewport={{ once: true }}
         transition={{ duration: 0.5 }}
-        className="bg-surface py-24 border-y border-white/50 snap-start dark:bg-[#1c1b1b] dark:border-white/5"
+        className="bg-surface py-20 border-y border-white/50 snap-start dark:bg-[#1c1b1b] dark:border-white/5"
         id="skills-summary"
         data-scene="impact"
       >
@@ -302,44 +207,11 @@ export default function HomeSection({ onNavigate }: Props) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="text-center mb-16"
+            className="mb-10"
           >
-            <span className="font-label-caps text-label-caps text-primary dark:text-[#d0bcff]">CAREER HIGHLIGHTS</span>
-            <h2 className="font-headline-xl text-headline-xl text-[var(--on-surface)] mt-2">Impact by the Numbers</h2>
+            <h2 className="font-headline-xl text-headline-xl text-[var(--on-surface)]">Impact by the numbers</h2>
           </motion.div>
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-6 stage-narrow-2"
-          >
-            {impactStats.map((stat) => (
-              <motion.div
-                key={stat.label}
-                variants={statVariants}
-                className="text-center p-6 glass-card-light rounded-xl hover:scale-105 transition-all duration-300"
-              >
-                <div className="text-3xl mb-2">{stat.icon}</div>
-                <div className="font-headline-lg text-headline-lg text-[var(--on-surface)] mb-1">{stat.value}</div>
-                <div className="font-label-caps text-label-caps text-[var(--on-surface-variant)]">{stat.label}</div>
-              </motion.div>
-            ))}
-          </motion.div>
-          <Collapsible open={moreStats}>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-6 stage-narrow-2">
-              {moreImpactStats.map((stat) => (
-                <div key={stat.label} className="text-center p-6 glass-card-light rounded-xl">
-                  <div className="text-3xl mb-2">{stat.icon}</div>
-                  <div className="font-headline-lg text-headline-lg text-[var(--on-surface)] mb-1">{stat.value}</div>
-                  <div className="font-label-caps text-label-caps text-[var(--on-surface-variant)]">{stat.label}</div>
-                </div>
-              ))}
-            </div>
-          </Collapsible>
-          <div className="text-center mt-4">
-            <ToggleButton open={moreStats} onClick={() => setMoreStats((o) => !o)} closedLabel="More results" openLabel="Fewer results" />
-          </div>
+          <StatGrid items={impactStats} />
         </div>
       </motion.section>
     </div>

@@ -8,14 +8,15 @@ const Scene3D = lazy(() => import("../three/Scene3D"));
 // What the stage is showing, in words. The contact card says it itself.
 const CAPTIONS: Record<SceneId, string> = {
   hero: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "" : "Move closer, or click the cup, notebook or lamp",
-  agents: "Multi-agent systems · RAG · MCP",
-  impact: "Impact by the numbers",
-  office: "Deloitte · GenAI consulting",
-  retail: "Tredence · Retail item matching",
-  process: "Soroco · Process mining and A/B tests",
-  cloud: "TCS · Cloud services and data pipelines",
+  agents: "Agents at work around one orchestrator",
+  impact: "Measured results",
+  office: "Deloitte, GenAI consulting",
+  retail: "Tredence, matching retail items",
+  process: "Soroco, process mining and A/B tests",
+  cloud: "TCS, cloud services and data pipelines",
+  health: "Software for hospitals and clinics",
   education: "Education",
-  skills: "Technical arsenal",
+  skills: "The hardware behind the models",
   certs: "Certifications",
   awards: "Awards",
   presence: "Writing and reach",
@@ -61,6 +62,7 @@ export default function SceneLayer() {
       <div aria-hidden className="stage-caption">
         <span key={active} className={caption ? "stage-caption-chip" : "hidden"}>
           {caption}
+          {caption && active !== "hero" && <span className="stage-caption-drag">. Drag to turn</span>}
         </span>
       </div>
     </>

@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Activity, HeartPulse, Stethoscope } from "lucide-react";
 import { healthcareItems, healthcareMoreItems } from "../data/work";
+import StatGrid from "../components/StatGrid";
 import WorkList from "../components/work/WorkList";
 
 const highlights = [
@@ -13,7 +14,7 @@ const highlights = [
 export default function HealthcareSection() {
   return (
     <div className="min-h-screen bg-background text-on-background dark:bg-[#131313] text-[var(--on-surface)]">
-      <main className="pt-28 pb-stack-lg max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
+      <main data-scene="health" className="pt-28 pb-stack-lg max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
         <header className="mb-stack-lg">
           <div className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-600/30 px-3 py-1 rounded-full mb-stack-md dark:border-emerald-400/30">
             <HeartPulse className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
@@ -29,13 +30,8 @@ export default function HealthcareSection() {
           </p>
         </header>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-stack-md mb-stack-lg">
-          {highlights.map((h) => (
-            <div key={h.value} className="glass-card-light rounded-xl p-5">
-              <div className="font-headline-lg text-headline-lg text-[var(--on-surface)] mb-1">{h.value}</div>
-              <div className="text-sm leading-snug text-[var(--on-surface-variant)]">{h.label}</div>
-            </div>
-          ))}
+        <div className="mb-stack-lg">
+          <StatGrid items={highlights} />
         </div>
 
         <motion.div

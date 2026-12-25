@@ -2,12 +2,15 @@
 // the shared pop-up, and a single 3D picture at the top.
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import "@fontsource-variable/host-grotesk";
+import Contact from "../components/Contact";
+import CaseStudies from "../components/work/CaseStudies";
 import WorkList from "../components/work/WorkList";
 import LiveLists from "../components/work/LiveLists";
 import LiveButton from "../components/work/LiveButton";
+import { MAILTO } from "../data/contact";
 import { articles, education, timeline } from "../data/experience";
 import { certifications } from "../data/projects";
-import { allSkills, awards, profiles, skillCategories } from "../data/skills";
+import { allSkills, awards, skillCategories } from "../data/skills";
 import { healthcareItems, healthcareMoreItems, projectItems, skillItems, type WorkItem } from "../data/work";
 import { useMode } from "../context/ModeContext";
 import { useTheme } from "../context/ThemeContext";
@@ -15,8 +18,6 @@ import SceneBoundary from "./SceneBoundary";
 import "./minimal.css";
 
 const HeroCanvas = lazy(() => import("../three/desk/HeroCanvas"));
-
-const EMAIL = "mailto:chiranjeevkumar47@gmail.com";
 
 const numbers = [
   { value: "1,000+", label: "practitioners trained in GenAI" },
@@ -76,7 +77,7 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
           <button type="button" className="min-link" onClick={onOpenResume}>
             Resume
           </button>
-          <a className="min-link" href={EMAIL}>
+          <a className="min-link" href={MAILTO}>
             Email me
           </a>
         </div>
@@ -109,8 +110,12 @@ export default function MinimalPage({ onOpenResume }: { onOpenResume: () => void
         ))}
       </dl>
 
-      <Section id="projects" scroll title="Projects" intro="Pick a line to see what it is and how it works.">
-        <WorkList items={minimalProjects} label="Projects" />
+      <Section id="projects" scroll title="Selected work" intro="Three systems in real use.">
+        <CaseStudies />
+      </Section>
+
+      <Section title="All projects" intro="Pick a line to see what it is and how it works.">
+        <WorkList items={minimalProjects} label="Projects" limit={8} />
       </Section>
 
       <Section id="healthcare" scroll title="Healthcare" intro="Software for doctors and hospitals in Bihar, built with my brother, Dr. Deepak Kumar.">
@@ -201,24 +206,8 @@ export default function MinimalPage({ onOpenResume }: { onOpenResume: () => void
         </ul>
       </Section>
 
-      <section className="min-contact" data-section="">
-        <h2>Have something that needs to work in production?</h2>
-        <p>I'm open to consulting and collaboration on agents, multi-agent systems and MCP.</p>
-        <div className="min-actions">
-          <a className="min-mail" href={EMAIL}>
-            Email me
-          </a>
-          {profiles
-            .filter((p) => p.platform !== "LinkedIn Articles")
-            .map((p) => (
-              <a key={p.platform} className="min-link" href={p.href} target="_blank" rel="noopener noreferrer">
-                {p.platform}
-              </a>
-            ))}
-          <a className="min-link" href="https://medium.com/@chiranjeevkumar47" target="_blank" rel="noopener noreferrer">
-            Medium
-          </a>
-        </div>
+      <section id="contact" className="min-contact" data-section="">
+        <Contact onOpenResume={onOpenResume} />
       </section>
     </div>
   );

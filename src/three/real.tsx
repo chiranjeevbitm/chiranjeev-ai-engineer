@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { V3 } from "./kit";
+import { useMats, type V3 } from "./kit";
 import { cached } from "./surfaces";
 
 interface Placed {
@@ -64,6 +64,20 @@ export function Rods({ m, list }: { m: THREE.Material; list: Rod[] }) {
   }, [list]);
   return (
     <instancedMesh ref={ref} args={[cached("rod", () => new THREE.CylinderGeometry(0.5, 0.5, 1, 14)), m, list.length]} castShadow receiveShadow frustumCulled={false} />
+  );
+}
+
+/** Soft shadows where things touch the platform: middle x and z, width, depth, turn. */
+export function Ground({ list }: { list: [x: number, z: number, w: number, d: number, turn?: number][] }) {
+  const m = useMats();
+  const g = cached("ground", () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
+  // The box fills a bit over half of its picture, so the plane is that much larger.
+  return (
+    <>
+      {list.map(([x, z, w, d, turn = 0], i) => (
+        <mesh key={i} geometry={g} material={m.contact} position={[x, 0.003 + i * 0.0004, z]} rotation={[0, turn, 0]} scale={[w * 1.75, 1, d * 1.75]} renderOrder={-1} />
+      ))}
+    </>
   );
 }
 

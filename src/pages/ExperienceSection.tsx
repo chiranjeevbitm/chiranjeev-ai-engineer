@@ -127,7 +127,7 @@ export default function ExperienceSection() {
                             <span className="px-2 py-0.5 bg-green-500/10 border border-green-500/30 text-green-700 dark:text-green-400 text-xs rounded-full font-code-sm">Current</span>
                           )}
                         </div>
-                        <p className={`font-code-sm text-code-sm ${item.textColor} font-bold tracking-widest uppercase`}>{item.role}</p>
+                        <p className={`text-[0.95rem] ${item.textColor} font-semibold`}>{item.role}</p>
                       </div>
                       <span className="inline-flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant bg-white/40 px-3 py-1 rounded-full border border-white/60 mt-2 md:mt-0 dark:bg-white/10 dark:border-white/10">
                         <Calendar className="w-3 h-3" /> {item.period}
@@ -230,15 +230,14 @@ export default function ExperienceSection() {
               {/* Quick Stats Row */}
               <div className="flex flex-wrap gap-2 mb-4">
                 {[
-                  { key: "nvidia-genai", label: "NVIDIA", icon: "🚀", color: "text-purple-700 dark:text-purple-400", bgColor: "bg-purple-500/10" },
-                  { key: "google-cloud", label: "Google", icon: "☁️", color: "text-blue-700 dark:text-blue-400", bgColor: "bg-blue-500/10" },
-                  { key: "microsoft-azure", label: "Azure", icon: "📦", color: "text-sky-700 dark:text-sky-400", bgColor: "bg-sky-500/10" },
-                  { key: "ai-skills", label: "AI Skills", icon: "🧠", color: "text-emerald-700 dark:text-emerald-400", bgColor: "bg-emerald-500/10" },
+                  { key: "nvidia-genai", label: "NVIDIA", color: "text-purple-700 dark:text-purple-400", bgColor: "bg-purple-500/10" },
+                  { key: "google-cloud", label: "Google", color: "text-blue-700 dark:text-blue-400", bgColor: "bg-blue-500/10" },
+                  { key: "microsoft-azure", label: "Azure", color: "text-sky-700 dark:text-sky-400", bgColor: "bg-sky-500/10" },
+                  { key: "ai-skills", label: "AI Skills", color: "text-emerald-700 dark:text-emerald-400", bgColor: "bg-emerald-500/10" },
                 ].map((group) => {
                   const count = certifications.filter(c => c.category === group.key).length;
                   return (
                     <span key={group.key} className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full ${group.bgColor} ${group.color} font-code-sm`}>
-                      <span>{group.icon}</span>
                       <span>{group.label}</span>
                       <span className="opacity-70">({count})</span>
                     </span>

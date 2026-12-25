@@ -6,13 +6,14 @@ import ExperienceSection from "./ExperienceSection";
 import HealthcareSection from "./HealthcareSection";
 import SkillsSection from "./SkillsSection";
 import ProjectsSection from "./ProjectsSection";
+import Contact from "../components/Contact";
 import Footer from "../components/Footer";
 import { useMode } from "../context/ModeContext";
 import { scrollPageTo, scrollToSection } from "../lib/scroll";
 
 const MinimalPage = lazy(() => import("../minimal/MinimalPage"));
 
-const SECTION_NAMES = ["home", "experience", "healthcare", "skills", "projects"];
+const SECTION_NAMES = ["home", "experience", "healthcare", "skills", "projects", "contact"];
 
 export default function PortfolioScroll() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -112,12 +113,14 @@ export default function PortfolioScroll() {
             <div className="snap-start min-h-screen" id="projects" data-section>
               <ProjectsSection />
             </div>
+            <div className="snap-start contact-section" id="contact" data-section data-scene="contact">
+              <div className="contact-inner">
+                <Contact onOpenResume={onOpenResume} />
+              </div>
+            </div>
           </>
         )}
-        {/* Footer inside snap container */}
-        <div className="snap-start" data-section data-scene="contact">
-          <Footer />
-        </div>
+        <Footer />
       </div>
 
       {/* Scroll to Top Button (^) - inside container so it's visible */}

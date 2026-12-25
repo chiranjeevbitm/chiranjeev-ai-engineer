@@ -1,0 +1,38 @@
+/* The first screen of the Normal and 3D views. */
+.hero {
+  position: relative;
+  display: grid;
+  align-content: center;
+  align-items: center;
+  gap: 2.5rem 4rem;
+  max-width: 1280px;
+  min-height: min(100svh, 56rem);
+  margin: 0 auto;
+  padding: 6.5rem 20px 3rem;
+}
+.hero-text { position: relative; z-index: 1; min-width: 0; }
+.hero-open { display: inline-flex; align-items: center; gap: 0.6rem; margin-bottom: 1.25rem; font-size: 0.925rem; font-weight: 550; color: var(--text); }
+.hero-name { font-size: clamp(2.6rem, 5.4vw, 4.4rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: var(--text); }
+.hero-name span { display: block; margin-top: 0.75rem; font-size: clamp(1.2rem, 2.1vw, 1.65rem); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; color: rgb(var(--c-primary)); }
+html.dark .hero-name span { color: #d0bcff; }
+html[data-palette^="claude"] .hero-name span { color: var(--clay); }
+.hero-lead { max-width: 36rem; margin-top: 1.25rem; font-size: clamp(1.05rem, 1.35vw, 1.175rem); line-height: 1.6; color: var(--text-muted); text-wrap: pretty; }
+.hero-lead button { display: inline; min-height: 0; min-width: 0; font: inherit; font-weight: 600; color: var(--text); text-align: left; text-decoration: underline; text-decoration-color: var(--live); text-underline-offset: 4px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+.hero-actions button { min-height: 3.1rem; height: 3.1rem; padding: 0 1.5rem; border-radius: 12px; font-size: 0.975rem; font-weight: 600; }
+.hero-main { background: var(--text); color: var(--pal-page); }
+.hero-second { border: 1px solid color-mix(in srgb, var(--text) 26%, transparent); background: var(--bg); color: var(--text); }
+.hero-second:hover { border-color: var(--accent); }
+.hero button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.hero-proof { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; margin: 2.25rem 0 0; padding: 0; list-style: none; font-size: 0.9rem; color: var(--text-muted); }
+.hero-side { position: relative; z-index: 1; min-width: 0; }
+@media (min-width: 768px) { .hero { padding-inline: 64px; } }
+@media (min-width: 1024px) {
+  html:not(.mode-3d) .hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .mode-3d .hero { min-height: 100svh; }
+}
+@media (max-width: 1023.98px) { .mode-3d .hero { align-content: start; padding-top: 36vh; } }
+@media (max-width: 520px) {
+  .hero-actions button { flex: 1 1 auto; }
+  .hero-proof { display: grid; gap: 0.3rem; margin-top: 1.75rem; }
+}

@@ -1,0 +1,58 @@
+.contact { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3rem 4.5rem; align-items: end; color: var(--text); }
+.contact h2 { max-width: 16ch; font-size: clamp(1.9rem, 4vw, 3rem); font-weight: 650; line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
+.contact-lead { max-width: 32rem; margin-top: 1rem; font-size: 1.05rem; line-height: 1.55; color: var(--text-muted); }
+
+.copy-email {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  min-height: 3rem;
+  margin-top: 1.75rem;
+  border: 1px solid var(--row-line);
+  border-radius: 12px;
+  background: var(--bg);
+  text-align: left;
+  overflow: hidden;
+  transition: border-color 0.18s ease;
+}
+.copy-email:hover { border-color: var(--accent); }
+.copy-email-text { display: grid; align-items: center; min-width: 0; padding: 0.4rem 1rem; font-size: 0.975rem; font-weight: 500; overflow-wrap: anywhere; user-select: text; }
+.copy-email-do { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 6.4rem; padding: 0 0.9rem; border-left: 1px solid var(--row-line); font-size: 0.875rem; font-weight: 600; color: var(--text-muted); }
+.copy-email[data-state="done"] .copy-email-do { color: var(--live); }
+
+.contact-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1rem; }
+.contact-main, .contact-second { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: 0 1.4rem; border-radius: 12px; font-size: 0.95rem; font-weight: 600; transition: background-color 0.18s ease, border-color 0.18s ease; }
+.contact-main { background: var(--text); color: var(--pal-page); }
+.contact-main:hover { background: color-mix(in srgb, var(--text) 86%, var(--bg)); }
+.contact-second { border: 1px solid color-mix(in srgb, var(--text) 24%, transparent); }
+.contact-second:hover { border-color: var(--accent); background: var(--row-hover); }
+
+.contact-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--row-line); }
+.contact-list li { border-bottom: 1px solid var(--row-line); }
+.contact-list a { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 1rem; align-items: center; gap: 1rem; min-height: 3.6rem; padding: 0.6rem 0.25rem; transition: background-color 0.18s ease; }
+.contact-list a:hover { background: var(--row-hover); }
+.contact-list b { font-weight: 600; }
+.contact-list span { font-size: 0.9rem; line-height: 1.4; color: var(--text-muted); }
+.contact-list svg { color: var(--text-muted); transition: transform 0.2s ease; }
+.contact-list a:hover svg { transform: translate(2px, -2px); color: var(--accent); }
+.contact a:focus-visible, .contact button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The section it stands in, outside Minimal. */
+.contact-section { background: var(--pal-page); }
+.mode-3d .contact-section { background: none; }
+.contact-inner { max-width: 1280px; margin: 0 auto; padding: 5.5rem 20px 4.5rem; }
+@media (min-width: 768px) { .contact-inner { padding-inline: 64px; } }
+.mode-3d .contact { grid-template-columns: minmax(0, 1fr); padding: 2rem; border: 1px solid var(--scene-card-border); border-radius: 20px; background: var(--scene-card); box-shadow: var(--scene-card-shadow); }
+@media (min-width: 1024px) {
+  /* Tall enough for the figure beside it to wave goodbye in full view. */
+  .mode-3d .contact-inner { display: grid; align-items: center; min-height: 88vh; }
+}
+@media (max-width: 860px) {
+  .contact { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .mode-3d .contact { padding: 1.25rem; }
+  .mode-3d .contact-inner { padding-top: 1rem; }
+}
+@media (max-width: 400px) {
+  .copy-email-text { padding-inline: 0.75rem; font-size: 0.9rem; }
+  .copy-email-do { min-width: 5.2rem; padding: 0 0.6rem; }
+}

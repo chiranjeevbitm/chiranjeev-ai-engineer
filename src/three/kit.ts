@@ -112,6 +112,50 @@ export interface Mats {
   lamp: THREE.MeshBasicMaterial; // white, coloured per instance
   glass: THREE.MeshStandardMaterial; // clear shells
   floor: THREE.MeshStandardMaterial; // the platform under every diorama
+  dial: THREE.MeshStandardMaterial; // its top, with a fine scale around the rim
+  contact: THREE.MeshBasicMaterial; // the darkening right under a thing that stands on it
+  beam: THREE.MeshBasicMaterial; // light in the air
+}
+
+/** The platform's top: lighter in the middle, with marks around the rim like a turntable. */
+function dial(): THREE.CanvasTexture {
+  const n = 1024;
+  const c = document.createElement("canvas");
+  c.width = c.height = n;
+  const g = c.getContext("2d")!;
+  const shade = g.createRadialGradient(n / 2, n * 0.46, 0, n / 2, n / 2, n / 2);
+  shade.addColorStop(0, "#ffffff");
+  shade.addColorStop(0.62, "#f1f1f1");
+  shade.addColorStop(1, "#d2d2d2");
+  g.fillStyle = shade;
+  g.fillRect(0, 0, n, n);
+  g.translate(n / 2, n / 2);
+  for (let i = 0; i < 120; i++) {
+    const long = i % 10 === 0;
+    g.fillStyle = long ? "rgba(0,0,0,0.34)" : "rgba(0,0,0,0.17)";
+    g.fillRect(-1.5, -n * 0.468, 3, long ? 20 : 11);
+    g.rotate(Math.PI / 60);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** A square whose edges fade out, stretched to whatever stands on it. */
+function softBox(): THREE.CanvasTexture {
+  const n = 128;
+  const c = document.createElement("canvas");
+  c.width = c.height = n;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, n, n);
+  // Only the shadow of a box off the canvas is drawn, so the edge is all blur.
+  g.shadowColor = "#fff";
+  g.shadowBlur = 34;
+  g.shadowOffsetX = n * 2;
+  g.fillRect(30 - n * 2, 30, n - 60, n - 60);
+  return new THREE.CanvasTexture(c);
 }
 
 export function makeMats(): Mats {
@@ -124,7 +168,7 @@ export function makeMats(): Mats {
     accA: std(0.05, 0.42),
     accB: std(0.05, 0.42),
     accC: std(0.05, 0.42),
-    gold: new THREE.MeshStandardMaterial({ color: "#d9b36a", metalness: 0.85, roughness: 0.3 }),
+    gold: new THREE.MeshStandardMaterial({ color: "#efb75c", metalness: 0.72, roughness: 0.26, envMapIntensity: 1.6 }),
     oak: new THREE.MeshStandardMaterial({ map: wood, roughness: 0.55 }),
     walnut: new THREE.MeshStandardMaterial({ map: wood, color: "#8d7a70", roughness: 0.5 }),
     steel: new THREE.MeshStandardMaterial({ color: "#2b3036", metalness: 0.65, roughness: 0.42 }),
@@ -139,7 +183,10 @@ export function makeMats(): Mats {
     glow: lit(),
     lamp: lit(),
     glass: new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.24, roughness: 0.06, metalness: 0.1, depthWrite: false }),
-    floor: std(0, 0.82),
+    floor: std(0, 0.6),
+    dial: new THREE.MeshStandardMaterial({ map: dial(), roughness: 0.46 }),
+    contact: new THREE.MeshBasicMaterial({ color: "#000000", alphaMap: softBox(), transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false }),
+    beam: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }),
   };
 }
 
@@ -153,10 +200,15 @@ export function paintMats(m: Mats, c: SceneColors) {
   m.glow.color.set(c.glow);
   m.glass.color.set(c.additive ? "#cfe3f5" : "#a9c4dc");
   m.floor.color.set(c.floor);
+  m.dial.color.set(c.floor);
+  m.contact.opacity = c.additive ? 0.62 : 0.34;
+  m.beam.color.set(c.glow);
 }
 
 export function disposeMats(m: Mats) {
   m.oak.map?.dispose();
+  m.dial.map?.dispose();
+  m.contact.alphaMap?.dispose();
   Object.values(m).forEach((mat) => (mat as THREE.Material).dispose());
 }
 

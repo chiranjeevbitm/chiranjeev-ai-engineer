@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 
 export type ViewMode = "minimal" | "3d" | "normal";
 
@@ -40,8 +40,8 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Every mode follows the selected colour palette (see ThemeContext / index.css),
-  // so this only needs to flag the root element.
-  useEffect(() => {
+  // so this only needs to flag the root element, before the first paint.
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle("mode-3d", effective === "3d");
     document.documentElement.classList.toggle("mode-minimal", effective === "minimal");
   }, [effective]);

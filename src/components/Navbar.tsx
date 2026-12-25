@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import ModeToggle from "./ModeToggle";
 import LiveButton from "./work/LiveButton";
 import { useWork } from "./work/WorkContext";
 import { PALETTES, useTheme } from "../context/ThemeContext";
 import { useMode } from "../context/ModeContext";
-import { scrollToSection as scrollPageToSection } from "../lib/scroll";
+import { scrollRoot, scrollToSection as scrollPageToSection } from "../lib/scroll";
 import "./navbar.css";
 
 interface NavbarProps {
   onOpenResume: () => void;
+  onOpenMenu: () => void;
   activeSection?: string;
 }
 
@@ -20,12 +21,15 @@ const LINKS = [
   { section: "healthcare", label: "Healthcare" },
   { section: "skills", label: "Skills" },
   { section: "projects", label: "Projects" },
+  { section: "contact", label: "Contact" },
 ];
 
-// The Minimal page leads with the work.
-const MINIMAL_LINKS = ["home", "projects", "healthcare", "experience", "skills"].map((s) => LINKS.find((l) => l.section === s)!);
+const KEYS = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
 
-export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
+// The Minimal page leads with the work.
+const MINIMAL_LINKS = ["home", "projects", "healthcare", "experience", "skills", "contact"].map((s) => LINKS.find((l) => l.section === s)!);
+
+export default function Navbar({ onOpenResume, onOpenMenu, activeSection }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { isMinimal } = useMode();
   const { openLive } = useWork();
@@ -33,6 +37,20 @@ export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
   const menuButton = useRef<HTMLButtonElement>(null);
   const bar = useRef<HTMLElement>(null);
   const links = isMinimal ? MINIMAL_LINKS : LINKS;
+
+  // How far down the page the reader is, as a line under the bar.
+  const line = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const root = scrollRoot();
+    if (!root) return;
+    const draw = () => {
+      const max = root.scrollHeight - root.clientHeight;
+      line.current!.style.transform = `scaleX(${max > 0 ? Math.min(1, root.scrollTop / max) : 0})`;
+    };
+    draw();
+    root.addEventListener("scroll", draw, { passive: true });
+    return () => root.removeEventListener("scroll", draw);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -68,7 +86,7 @@ export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
         </button>
 
         <nav className="nav-links" aria-label="Sections">
-          {links.map((l) => (
+          {links.filter((l) => l.section !== "home").map((l) => (
             <button
               key={l.section}
               type="button"
@@ -86,6 +104,9 @@ export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
           <button type="button" className="nav-live-icon" onClick={openLive} aria-label="Live work: pages and recent projects" aria-haspopup="dialog">
             <i className="live-dot live-dot-pulse" aria-hidden />
             Live
+          </button>
+          <button type="button" className="nav-search" onClick={onOpenMenu} aria-label="Search and commands" aria-haspopup="dialog" title={`Search (${KEYS})`}>
+            <Search size={19} aria-hidden />
           </button>
           <ModeToggle />
           <div className="nav-theme">
@@ -110,6 +131,17 @@ export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
 
       {menuOpen && (
         <div id="nav-menu" className="nav-menu">
+          <button
+            type="button"
+            className="nav-menu-link nav-menu-search"
+            onClick={() => {
+              setMenuOpen(false);
+              menuButton.current?.focus(); // where the focus returns to when the search closes
+              onOpenMenu();
+            }}
+          >
+            <Search size={18} aria-hidden /> Search
+          </button>
           {links.map((l) => (
             <button
               key={l.section}
@@ -146,6 +178,7 @@ export default function Navbar({ onOpenResume, activeSection }: NavbarProps) {
           </button>
         </div>
       )}
+      <span ref={line} className="nav-progress" aria-hidden />
     </header>
   );
 }

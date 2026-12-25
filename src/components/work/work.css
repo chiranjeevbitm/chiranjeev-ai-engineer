@@ -129,6 +129,53 @@ html.dark { --live: #4ade80; }
 .work-filters button:hover { color: var(--row-ink); }
 .work-filters button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--row-ink); font-weight: 600; }
 
+/* ---------- three pieces of work, told in full lines ---------- */
+.cases { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--row-line); container-type: inline-size; }
+.case { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 1.5rem; padding: 1.6rem 0.75rem 1.7rem; border-bottom: 1px solid var(--row-line); transition: background-color 0.18s ease; }
+.case-title { font-size: clamp(1.2rem, 1.9vw, 1.5rem); font-weight: 650; line-height: 1.2; letter-spacing: -0.02em; color: var(--row-ink); }
+.case-title button { min-height: 0; min-width: 0; text-align: left; font: inherit; letter-spacing: inherit; }
+/* The whole block is the button's target. */
+.case-title button::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
+.case-title button:focus-visible { outline: none; }
+.case-title button:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+.case-arrow { display: inline-block; margin-left: 0.5rem; vertical-align: -0.12em; color: var(--row-soft); transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.18s ease; }
+.case-name { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--row-soft); white-space: nowrap; }
+.case-story { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2rem; margin-top: 0.9rem; }
+.case-story dt { font-size: 0.8125rem; font-weight: 600; color: var(--row-soft); }
+.case-story dd { margin-top: 0.3rem; font-size: 0.95rem; line-height: 1.55; color: color-mix(in srgb, var(--text) 82%, transparent); text-wrap: pretty; }
+.case-story .case-result { font-weight: 550; color: var(--row-ink); }
+@media (hover: hover) {
+  .case:hover { background: var(--row-hover); }
+  .case:hover .case-arrow { transform: translateX(4px); color: var(--accent); }
+}
+@container (max-width: 699.98px) {
+  .case { grid-template-columns: minmax(0, 1fr); padding-inline: 0.5rem; }
+  .case-name { grid-row: 1; }
+  .case-story { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+}
+.work-panel > .cases { border-top: 0; }
+.work-panel > .cases > li:last-child { border-bottom: 0; }
+
+.work-all { display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 0.5rem; padding: 0 0.75rem; border-radius: 8px; font-size: 0.925rem; font-weight: 600; color: var(--row-ink); }
+.work-all:hover { background: var(--row-hover); }
+.work-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- figures ---------- */
+/* Two or four in a row, so that four or eight figures leave no gap. */
+.stat-box { container-type: inline-size; }
+.stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--row-line); border-radius: 16px; background: var(--row-line); overflow: hidden; }
+@container (min-width: 860px) { .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stat-grid > div { display: flex; flex-direction: column; padding: 1.4rem 1.4rem 1.5rem; background: var(--bg); }
+.stat-grid svg { margin-bottom: 0.9rem; color: var(--accent); }
+.stat-grid dd { font-size: clamp(1.4rem, 2.3vw, 1.85rem); font-weight: 650; line-height: 1.15; letter-spacing: -0.025em; color: var(--text); }
+.stat-grid dt { margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.45; color: var(--text-muted); }
+@media (max-width: 640px) {
+  .stat-grid > div { padding: 1rem; }
+  .stat-grid svg { margin-bottom: 0.6rem; }
+  .stat-grid dt { font-size: 0.8125rem; }
+  .stat-grid > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
 /* ---------- live button ---------- */
 .live-button {
   display: inline-flex;

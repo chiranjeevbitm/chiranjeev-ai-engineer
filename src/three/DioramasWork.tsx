@@ -2,10 +2,11 @@
 // inside a radius of about 1.7.
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { MOTION, REDUCED, seeded, useColors, useLive, useMats, type V3 } from "./kit";
+import { MOTION, REDUCED, damp, seeded, useColors, useLive, useMats, type V3 } from "./kit";
 import { stage } from "./input";
 import DeskScene from "./desk/DeskScene";
-import { Drum, Many, Obj, Rods, Slab, type Place, type Rod } from "./real";
+import { Baked } from "./bake";
+import { Drum, Ground, Many, Obj, Rods, Slab, type Place, type Rod } from "./real";
 import { SANS, cached, paint, roundRect, tube, usePrint } from "./surfaces";
 
 const HALF_PI = Math.PI / 2;
@@ -14,23 +15,13 @@ const TAU = Math.PI * 2;
 // ---- Deloitte: the developer at work, the office behind -------------------
 export function Office() {
   const c = useColors();
-  return (
-    <DeskScene
-      dark={c.additive}
-      still={REDUCED}
-      staged
-      desk={{ p: [-0.38, 0, 0.42], r: -0.55, s: 0.92 }}
-      tower={{ p: [0.32, 0, -0.78], r: -0.3, s: 0.5 }}
-    />
-  );
+  return <DeskScene dark={c.additive} still={REDUCED} staged desk={{ p: [-0.38, 0, 0.42], r: -0.55, s: 0.92 }} tower={{ p: [0.32, 0, -0.78], r: -0.3, s: 0.5 }} />;
 }
 
 // ---- Hello and goodbye: the developer at the desk --------------------------
 export function AtTheDesk() {
   const c = useColors();
-  return (
-    <DeskScene dark={c.additive} still={REDUCED} staged desk={{ p: [-0.05, 0, -0.35], r: -0.5, s: 1.62 }} greet={saysGoodbye} />
-  );
+  return <DeskScene dark={c.additive} still={REDUCED} staged desk={{ p: [-0.05, 0, -0.35], r: -0.5, s: 1.62 }} greet={saysGoodbye} />;
 }
 const saysGoodbye = () => stage.active === "contact";
 
@@ -68,6 +59,14 @@ const CANS: Place[] = [];
     }
   });
 }
+/** Products the shelf camera looks up one after another, spread over the bay. */
+const LOOKUPS = [BOXES[2], BOTTLES[14], BOXES[9], CANS[10], BOXES[5], BOTTLES[4], BOXES[12], CANS[4]].filter(Boolean).map((p) => {
+  const box = BOXES.includes(p);
+  const w = box ? p.s![0] : 0.09;
+  const h = box ? p.s![1] : BOTTLES.includes(p) ? 0.33 : 0.13;
+  return { x: p.p[0], y: box ? p.p[1] : p.p[1] + h / 2, w: w + 0.06, h: h + 0.06 };
+});
+const LOOK_SECONDS = 1.7;
 const BASKET: Rod[] = (() => {
   const list: Rod[] = [];
   const corner = (u: number, v: number, y: number): V3 => {
@@ -99,6 +98,8 @@ export function Retail() {
   const m = useMats();
   const root = useRef<THREE.Group>(null);
   const scanner = useRef<THREE.Group>(null);
+  const frame = useRef<THREE.Group>(null);
+  const beam = useRef<THREE.Mesh>(null);
   const label = usePrint(
     128,
     160,
@@ -134,40 +135,93 @@ export function Retail() {
     }
   });
 
-  useLive(root, (t) => {
-    // The shelf camera glides along its rail.
-    scanner.current!.position.x = Math.sin(t * 0.45) * 0.85 * MOTION;
+  useLive(root, (t, dt) => {
+    // The shelf camera glides from product to product and frames the one it reads.
+    const p = LOOKUPS[REDUCED ? 0 : Math.floor(t / LOOK_SECONDS) % LOOKUPS.length];
+    const f = frame.current!;
+    f.position.x = damp(f.position.x, p.x, 7, dt);
+    f.position.y = damp(f.position.y, p.y, 7, dt);
+    f.scale.x = damp(f.scale.x, p.w, 7, dt);
+    f.scale.y = damp(f.scale.y, p.h, 7, dt);
+    const cam = scanner.current!;
+    cam.position.x = damp(cam.position.x, p.x, 4.5, dt);
+    // The light runs from the lens to the frame: a cone, tipped and stretched to fit.
+    toward.set(f.position.x - cam.position.x, f.position.y - 1.74, f.position.z - 0.36);
+    const b = beam.current!;
+    b.position.set(cam.position.x, 1.74, 0.36);
+    b.quaternion.setFromUnitVectors(DOWN, dir.copy(toward).normalize());
+    b.scale.set(f.scale.x, toward.length(), f.scale.y);
   });
 
   return (
     <group ref={root}>
       <group position={[-0.18, 0, -0.42]}>
-        <Slab m={m.body} d={[2.16, 1.86, 0.03]} b={0.004} p={[0, 0.95, -0.17]} />
-        {[-1.09, 1.09].map((x) => (
-          <Slab key={x} m={m.steel} d={[0.04, 1.92, 0.06]} b={0.006} p={[x, 0.96, -0.15]} />
-        ))}
-        <Slab m={m.steel} d={[2.16, 0.12, 0.42]} b={0.01} p={[0, 0.06, 0.04]} />
-        {SHELVES.map((y, i) => (
-          <group key={y}>
-            <Slab m={m.body} d={[2.14, 0.024, i === 3 ? 0.3 : 0.42]} b={0.005} p={[0, y + 0.004, i === 3 ? -0.02 : 0.04]} />
-            {i < 3 && (
-              <mesh geometry={cached("price", () => new THREE.PlaneGeometry(2.12, 0.06))} material={price} position={[0, y - 0.018, 0.2535]} rotation={[-0.12, 0, 0]} />
-            )}
-          </group>
-        ))}
+        <Baked>
+          <Ground
+            list={[
+              [0, 0.02, 2.3, 0.5],
+              [0, 0.02, 2.2, 0.4],
+              [1.04, 1.14, 0.8, 0.56, 2.5],
+            ]}
+          />
+          <Slab m={m.body} d={[2.16, 1.86, 0.03]} b={0.004} p={[0, 0.95, -0.17]} />
+          {[-1.09, 1.09].map((x) => (
+            <Slab key={x} m={m.steel} d={[0.04, 1.92, 0.06]} b={0.006} p={[x, 0.96, -0.15]} />
+          ))}
+          <Slab m={m.steel} d={[2.16, 0.12, 0.42]} b={0.01} p={[0, 0.06, 0.04]} />
+          {SHELVES.map((y, i) => (
+            <group key={y}>
+              <Slab m={m.body} d={[2.14, 0.024, i === 3 ? 0.3 : 0.42]} b={0.005} p={[0, y + 0.004, i === 3 ? -0.02 : 0.04]} />
+              {i < 3 && <mesh geometry={cached("price", () => new THREE.PlaneGeometry(2.12, 0.06))} material={price} position={[0, y - 0.018, 0.2535]} rotation={[-0.12, 0, 0]} />}
+            </group>
+          ))}
+          {/* rail for the shelf camera */}
+          <Rods m={m.alu} list={RAIL} />
+        </Baked>
         <Many g={cached("carton", () => new THREE.BoxGeometry(1, 1, 1))} m={label} list={BOXES} />
         <Many
-          g={cached("bottle", () => new THREE.LatheGeometry([[0, 0], [0.038, 0], [0.041, 0.01], [0.041, 0.19], [0.03, 0.235], [0.014, 0.265], [0.014, 0.3], [0.017, 0.302], [0.017, 0.325], [0, 0.327]].map(([x, y]) => new THREE.Vector2(x, y)), 28))}
+          g={cached(
+            "bottle",
+            () =>
+              new THREE.LatheGeometry(
+                [
+                  [0, 0],
+                  [0.038, 0],
+                  [0.041, 0.01],
+                  [0.041, 0.19],
+                  [0.03, 0.235],
+                  [0.014, 0.265],
+                  [0.014, 0.3],
+                  [0.017, 0.302],
+                  [0.017, 0.325],
+                  [0, 0.327],
+                ].map(([x, y]) => new THREE.Vector2(x, y)),
+                28,
+              ),
+          )}
           m={m.tint}
           list={BOTTLES}
         />
         <Many
-          g={cached("can", () => new THREE.LatheGeometry([[0, 0], [0.04, 0], [0.046, 0.008], [0.046, 0.112], [0.04, 0.122], [0.036, 0.119], [0, 0.119]].map(([x, y]) => new THREE.Vector2(x, y)), 28))}
+          g={cached(
+            "can",
+            () =>
+              new THREE.LatheGeometry(
+                [
+                  [0, 0],
+                  [0.04, 0],
+                  [0.046, 0.008],
+                  [0.046, 0.112],
+                  [0.04, 0.122],
+                  [0.036, 0.119],
+                  [0, 0.119],
+                ].map(([x, y]) => new THREE.Vector2(x, y)),
+                28,
+              ),
+          )}
           m={m.tint}
           list={CANS}
         />
-        {/* rail with a shelf camera */}
-        <Rods m={m.alu} list={RAIL} />
         <group ref={scanner} position={[0, 1.78, 0.32]}>
           <Slab m={m.steel} d={[0.13, 0.08, 0.1]} b={0.02} />
           <group position={[0, -0.02, 0.05]} rotation={[HALF_PI + 0.5, 0, 0]}>
@@ -175,31 +229,77 @@ export function Retail() {
           </group>
           <mesh geometry={cached("led", () => new THREE.SphereGeometry(0.007, 12, 8))} material={m.glow} position={[0.045, 0.02, 0.05]} />
         </group>
+        <mesh
+          ref={beam}
+          geometry={cached("beam", () =>
+            new THREE.CylinderGeometry(0.02, 0.5, 1, 4, 1, true)
+              .rotateY(Math.PI / 4)
+              .scale(1.41, 1, 1.41)
+              .translate(0, -0.5, 0),
+          )}
+          material={m.beam}
+        />
+        <group ref={frame} position={[LOOKUPS[0].x, LOOKUPS[0].y, 0.275]} scale={[LOOKUPS[0].w, LOOKUPS[0].h, 1]}>
+          <mesh geometry={cached("frame", corners)} material={m.glow} />
+        </group>
       </group>
 
       {/* shopping cart */}
       <group position={[0.86, 0, 0.72]} rotation={[0, 2.5, 0]} scale={1.15}>
-        <Rods m={m.alu} list={BASKET} />
-        <Rods m={m.accA} list={HANDLE} />
-        {CASTERS.map((p, i) => (
-          <group key={i} position={p} rotation={[HALF_PI, 0, 0]}>
-            <Drum m={m.rubber} rad={0.045} h={0.028} b={0.008} p={[0, -0.014, 0]} />
-          </group>
-        ))}
-        <Slab m={m.oak} d={[0.15, 0.24, 0.12]} b={0.006} p={[-0.1, 0.53, 0.02]} r={[0, 0.3, 0.06]} />
-        <Slab m={m.accB} d={[0.13, 0.19, 0.09]} b={0.006} p={[0.09, 0.5, -0.06]} r={[0, -0.3, 0]} />
-        <Slab m={m.stone} d={[0.17, 0.09, 0.12]} b={0.02} p={[0.1, 0.45, 0.08]} r={[0, 0.2, 0]} />
+        <Baked>
+          <Rods m={m.alu} list={BASKET} />
+          <Rods m={m.accA} list={HANDLE} />
+          {CASTERS.map((p, i) => (
+            <group key={i} position={p} rotation={[HALF_PI, 0, 0]}>
+              <Drum m={m.rubber} rad={0.045} h={0.028} b={0.008} p={[0, -0.014, 0]} />
+            </group>
+          ))}
+          <Slab m={m.oak} d={[0.15, 0.24, 0.12]} b={0.006} p={[-0.1, 0.53, 0.02]} r={[0, 0.3, 0.06]} />
+          <Slab m={m.accB} d={[0.13, 0.19, 0.09]} b={0.006} p={[0.09, 0.5, -0.06]} r={[0, -0.3, 0]} />
+          <Slab m={m.stone} d={[0.17, 0.09, 0.12]} b={0.02} p={[0.1, 0.45, 0.08]} r={[0, 0.2, 0]} />
+        </Baked>
       </group>
     </group>
   );
 }
+const DOWN = new THREE.Vector3(0, -1, 0);
+const toward = new THREE.Vector3();
+const dir = new THREE.Vector3();
+
+/** Four corner brackets around a square of side 1. */
+function corners(): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  const flat: THREE.Shape[] = [];
+  for (const x of [-1, 1])
+    for (const y of [-1, 1]) {
+      const c = s.clone();
+      const o = 0.5;
+      const i = 0.4;
+      const l = 0.22;
+      c.moveTo(x * o, y * o);
+      c.lineTo(x * l, y * o);
+      c.lineTo(x * l, y * i);
+      c.lineTo(x * i, y * i);
+      c.lineTo(x * i, y * l);
+      c.lineTo(x * o, y * l);
+      c.closePath();
+      flat.push(c);
+    }
+  return new THREE.ShapeGeometry(flat);
+}
+
 const RAIL: Rod[] = [
   [[-1.08, 1.83, 0.32], [1.08, 1.83, 0.32], 0.02],
   [[-1.08, 1.83, 0.32], [-1.08, 1.86, -0.15], 0.02],
   [[1.08, 1.83, 0.32], [1.08, 1.86, -0.15], 0.02],
 ];
 const HANDLE: Rod[] = [[[-0.42, 0.8, -0.2], [-0.42, 0.8, 0.2], 0.03]];
-const CASTERS: V3[] = [[-0.25, 0.046, -0.16], [-0.25, 0.046, 0.16], [0.27, 0.046, -0.16], [0.27, 0.046, 0.16]];
+const CASTERS: V3[] = [
+  [-0.25, 0.046, -0.16],
+  [-0.25, 0.046, 0.16],
+  [0.27, 0.046, -0.16],
+  [0.27, 0.046, 0.16],
+];
 
 // ---- Soroco: a process map on a rolling whiteboard -------------------------
 type Step = { x: number; y: number; label: string; tone: string };
@@ -211,7 +311,15 @@ const STEPS: Step[] = [
   { x: 560, y: 430, label: "Check", tone: "#cde8c9" },
   { x: 790, y: 300, label: "Approve", tone: "#cde8c9" },
 ];
-const LINKS: [number, number][] = [[0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 5], [3, 4]];
+const LINKS: [number, number][] = [
+  [0, 1],
+  [0, 2],
+  [1, 3],
+  [2, 4],
+  [3, 5],
+  [4, 5],
+  [3, 4],
+];
 const ROUTE = [0, 1, 3, 4, 5];
 const BOARD_W = 1100;
 const BOARD_H = 640;
@@ -254,7 +362,10 @@ function drawBoard(g: CanvasRenderingContext2D, t: number, accent: string) {
   });
   // A/B result, bottom right.
   g.textAlign = "left";
-  [["A", 90, "#b9c3cf"], ["B", 150, accent]].forEach(([n, w, c], i) => {
+  [
+    ["A", 90, "#b9c3cf"],
+    ["B", 150, accent],
+  ].forEach(([n, w, c], i) => {
     g.fillStyle = "#4b5665";
     g.font = `600 24px ${SANS}`;
     g.fillText(n as string, 848, 512 + i * 46);
@@ -300,39 +411,49 @@ export function Process() {
 
   return (
     <group ref={root}>
-      <group position={[0, 0, -0.15]}>
-        <Rods m={m.alu} list={STAND} />
-        {[-1.2, 1.2].flatMap((x) =>
-          [-0.32, 0.32].map((z) => (
-            <group key={`${x}${z}`} position={[x, 0.045, z]} rotation={[HALF_PI, 0, 0]}>
-              <Drum m={m.rubber} rad={0.045} h={0.04} p={[0, -0.02, 0]} />
-            </group>
-          )),
-        )}
-        <group position={[0, 1.3, 0]} rotation={[-0.04, 0, 0]}>
-          <Slab m={m.alu} d={[2.36, 1.4, 0.05]} b={0.016} />
-          <mesh geometry={cached("board", () => new THREE.PlaneGeometry(2.28, 1.326))} material={board.material} position={[0, 0, 0.0265]} receiveShadow />
-          {/* tray, pens and eraser */}
-          <Slab m={m.alu} d={[1.3, 0.02, 0.1]} b={0.006} p={[0, -0.72, 0.07]} />
-          {(["accA", "accB", "rubber"] as const).map((k, i) => (
-            <group key={k} position={[-0.42 + i * 0.2, -0.696, 0.075]} rotation={[0, 0.06 * i, HALF_PI]}>
-              <Drum m={m.body} rad={0.014} h={0.11} b={0.004} p={[0, -0.055, 0]} />
-              <Drum m={m[k]} rad={0.0155} h={0.045} b={0.004} p={[0, 0.055, 0]} />
-            </group>
-          ))}
-          <Slab m={m.steel} d={[0.17, 0.045, 0.06]} b={0.008} p={[0.36, -0.685, 0.075]} />
+      <Baked>
+        <Ground
+          list={[
+            [-1.2, -0.15, 0.16, 0.8],
+            [1.2, -0.15, 0.16, 0.8],
+            [0, -0.15, 2.4, 0.3],
+            [0.62, 0.92, 0.56, 0.56],
+          ]}
+        />
+        <group position={[0, 0, -0.15]}>
+          <Rods m={m.alu} list={STAND} />
+          {[-1.2, 1.2].flatMap((x) =>
+            [-0.32, 0.32].map((z) => (
+              <group key={`${x}${z}`} position={[x, 0.045, z]} rotation={[HALF_PI, 0, 0]}>
+                <Drum m={m.rubber} rad={0.045} h={0.04} p={[0, -0.02, 0]} />
+              </group>
+            )),
+          )}
+          <group position={[0, 1.3, 0]} rotation={[-0.04, 0, 0]}>
+            <Slab m={m.alu} d={[2.36, 1.4, 0.05]} b={0.016} />
+            <mesh geometry={cached("board", () => new THREE.PlaneGeometry(2.28, 1.326))} material={board.material} position={[0, 0, 0.0265]} receiveShadow />
+            {/* tray, pens and eraser */}
+            <Slab m={m.alu} d={[1.3, 0.02, 0.1]} b={0.006} p={[0, -0.72, 0.07]} />
+            {(["accA", "accB", "rubber"] as const).map((k, i) => (
+              <group key={k} position={[-0.42 + i * 0.2, -0.696, 0.075]} rotation={[0, 0.06 * i, HALF_PI]}>
+                <Drum m={m.body} rad={0.014} h={0.11} b={0.004} p={[0, -0.055, 0]} />
+                <Drum m={m[k]} rad={0.0155} h={0.045} b={0.004} p={[0, 0.055, 0]} />
+              </group>
+            ))}
+            <Slab m={m.steel} d={[0.17, 0.045, 0.06]} b={0.008} p={[0.36, -0.685, 0.075]} />
+          </group>
         </group>
-      </group>
 
-      {/* a stool with a notebook, pulled up to the board */}
-      <group position={[0.62, 0, 0.92]}>
-        <Drum m={m.oak} rad={0.24} h={0.045} b={0.015} p={[0, 0.58, 0]} />
-        <Rods m={m.steel} list={STOOL} />
-        <Slab m={m.accA} d={[0.2, 0.022, 0.27]} b={0.006} p={[-0.02, 0.637, 0.01]} r={[0, 0.4, 0]} />
-        <group position={[0.03, 0.655, 0.02]} rotation={[HALF_PI, 0, 0.7]}>
-          <Drum m={m.steel} rad={0.007} h={0.16} b={0.002} />
+        {/* a stool with a notebook, pulled up to the board */}
+        <group position={[0.62, 0, 0.92]}>
+          <Drum m={m.oak} rad={0.24} h={0.045} b={0.015} p={[0, 0.58, 0]} />
+          <Rods m={m.steel} list={STOOL} />
+          <Slab m={m.accA} d={[0.2, 0.022, 0.27]} b={0.006} p={[-0.02, 0.637, 0.01]} r={[0, 0.4, 0]} />
+          <group position={[0.03, 0.655, 0.02]} rotation={[HALF_PI, 0, 0.7]}>
+            <Drum m={m.steel} rad={0.007} h={0.16} b={0.002} />
+          </group>
         </group>
-      </group>
+      </Baked>
     </group>
   );
 }
@@ -363,10 +484,33 @@ const LED_LIST: { p: V3; seed: number }[] = [];
 const UNIT_LIST: Place[] = RACKS.flatMap((x) => Array.from({ length: UNITS }, (_, u): Place => ({ p: [x, 0.155 + u * UNIT_H, 0.03] })));
 const POSTS: Place[] = RACKS.flatMap((x) => [-1, 1].flatMap((sx) => [-1, 1].map((sz): Place => ({ p: [x + sx * (RACK_W / 2 - 0.025), 0.96, sz * 0.36] }))));
 const CABLES: V3[][] = [
-  [[-0.98, 1.92, 0], [-0.92, 2.12, 0], [-0.62, 2.19, 0.02], [-0.24, 2.12, 0], [-0.2, 1.92, 0]],
-  [[-0.08, 1.92, 0.05], [0, 2.1, 0.05], [0.28, 2.17, 0.03], [0.56, 2.1, 0.05], [0.6, 1.92, 0.05]],
-  [[-0.88, 1.92, -0.1], [-0.76, 2.2, -0.1], [-0.1, 2.3, -0.1], [0.56, 2.2, -0.1], [0.7, 1.92, -0.1]],
+  [
+    [-0.98, 1.92, 0],
+    [-0.92, 2.12, 0],
+    [-0.62, 2.19, 0.02],
+    [-0.24, 2.12, 0],
+    [-0.2, 1.92, 0],
+  ],
+  [
+    [-0.08, 1.92, 0.05],
+    [0, 2.1, 0.05],
+    [0.28, 2.17, 0.03],
+    [0.56, 2.1, 0.05],
+    [0.6, 1.92, 0.05],
+  ],
+  [
+    [-0.88, 1.92, -0.1],
+    [-0.76, 2.2, -0.1],
+    [-0.1, 2.3, -0.1],
+    [0.56, 2.2, -0.1],
+    [0.7, 1.92, -0.1],
+  ],
 ];
+
+const FLOW = 9;
+const WAYS = CABLES.map((pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))));
+const spot = new THREE.Vector3();
+const place = new THREE.Matrix4();
 
 export function CloudOps() {
   const m = useMats();
@@ -374,6 +518,7 @@ export function CloudOps() {
   const root = useRef<THREE.Group>(null);
   const leds = useRef<THREE.InstancedMesh>(null);
   const tick = useRef(-1);
+  const flow = useRef<THREE.InstancedMesh>(null);
   const face = usePrint(
     512,
     88,
@@ -412,6 +557,13 @@ export function CloudOps() {
   }, []);
 
   useLive(root, (t) => {
+    // Light runs through the cables from rack to rack.
+    for (let i = 0; i < FLOW; i++) {
+      const f = (t * 0.22 * MOTION + i / 3 / 3 + i * 0.21) % 1;
+      WAYS[i % 3].getPoint(f, spot);
+      flow.current!.setMatrixAt(i, place.makeTranslation(spot.x, spot.y, spot.z));
+    }
+    flow.current!.instanceMatrix.needsUpdate = true;
     // Activity lights flicker the way disks do: mostly steady, a few busy.
     const step = Math.floor(t * 7 * (REDUCED ? 0 : 1));
     if (step === tick.current) return;
@@ -427,28 +579,39 @@ export function CloudOps() {
   return (
     <group ref={root}>
       <group position={[0.14, 0, -0.1]}>
-        {RACKS.map((x) => (
-          <group key={x} position={[x, 0, 0]}>
-            <Slab m={m.steel} d={[RACK_W, 0.07, 0.8]} b={0.012} p={[0, 0.045, 0]} />
-            <Slab m={m.steel} d={[RACK_W, 0.05, 0.8]} b={0.012} p={[0, 1.9, 0]} />
-            <Slab m={m.rubber} d={[RACK_W - 0.02, 1.84, 0.02]} b={0.004} p={[0, 0.97, -0.38]} />
-            <Slab m={m.steel} d={[0.016, 1.82, 0.68]} b={0.004} p={[-RACK_W / 2 + 0.01, 0.97, 0]} />
-            <Slab m={m.steel} d={[0.016, 1.82, 0.68]} b={0.004} p={[RACK_W / 2 - 0.01, 0.97, 0]} />
-          </group>
-        ))}
-        <Many g={cached("post", () => new THREE.BoxGeometry(0.045, 1.84, 0.045))} m={m.steel} list={POSTS} />
-        <Many g={cached("unit", () => new THREE.BoxGeometry(0.62, UNIT_H - 0.012, 0.52))} m={face} list={UNIT_LIST} />
+        <Baked>
+          <Ground
+            list={[
+              [-0.14, 0, 2.5, 0.95],
+              [-0.14, 0, 2.3, 0.75],
+            ]}
+          />
+          {RACKS.map((x) => (
+            <group key={x} position={[x, 0, 0]}>
+              <Slab m={m.steel} d={[RACK_W, 0.07, 0.8]} b={0.012} p={[0, 0.045, 0]} />
+              <Slab m={m.steel} d={[RACK_W, 0.05, 0.8]} b={0.012} p={[0, 1.9, 0]} />
+              <Slab m={m.rubber} d={[RACK_W - 0.02, 1.84, 0.02]} b={0.004} p={[0, 0.97, -0.38]} />
+              <Slab m={m.steel} d={[0.016, 1.82, 0.68]} b={0.004} p={[-RACK_W / 2 + 0.01, 0.97, 0]} />
+              <Slab m={m.steel} d={[0.016, 1.82, 0.68]} b={0.004} p={[RACK_W / 2 - 0.01, 0.97, 0]} />
+            </group>
+          ))}
+          <Many g={cached("post", () => new THREE.BoxGeometry(0.045, 1.84, 0.045))} m={m.steel} list={POSTS} />
+          <Many g={cached("unit", () => new THREE.BoxGeometry(0.62, UNIT_H - 0.012, 0.52))} m={face} list={UNIT_LIST} />
+        </Baked>
         <instancedMesh ref={leds} args={[cached("statusLed", () => new THREE.BoxGeometry(0.011, 0.011, 0.004)), m.lamp, LED_LIST.length]} frustumCulled={false} />
-        {/* one glass door stands open */}
-        <group position={[RACKS[2] + RACK_W / 2, 0.97, 0.4]} rotation={[0, 0.95, 0]}>
-          <group position={[-RACK_W / 2, 0, 0]}>
-            <Rods m={m.steel} list={DOOR} />
-            <mesh geometry={cached("rackDoor", () => new THREE.PlaneGeometry(RACK_W - 0.04, 1.78))} material={m.clear} />
+        <instancedMesh ref={flow} args={[cached("flow", () => new THREE.SphereGeometry(0.034, 14, 10)), m.glow, FLOW]} frustumCulled={false} />
+        <Baked>
+          {/* one glass door stands open */}
+          <group position={[RACKS[2] + RACK_W / 2, 0.97, 0.4]} rotation={[0, 0.95, 0]}>
+            <group position={[-RACK_W / 2, 0, 0]}>
+              <Rods m={m.steel} list={DOOR} />
+              <mesh geometry={cached("rackDoor", () => new THREE.PlaneGeometry(RACK_W - 0.04, 1.78))} material={m.clear} />
+            </group>
           </group>
-        </group>
-        {CABLES.map((pts, i) => (
-          <Obj key={i} g={tube(pts, i === 2 ? 0.026 : 0.02)} m={i === 1 ? m.accB : m.rubber} />
-        ))}
+          {CABLES.map((pts, i) => (
+            <Obj key={i} g={tube(pts, i === 2 ? 0.026 : 0.02)} m={i === 1 ? m.accB : m.rubber} />
+          ))}
+        </Baked>
       </group>
     </group>
   );

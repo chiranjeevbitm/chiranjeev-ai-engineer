@@ -11,6 +11,7 @@ export type SceneId =
   | "retail"
   | "process"
   | "cloud"
+  | "health"
   | "education"
   | "skills"
   | "certs"

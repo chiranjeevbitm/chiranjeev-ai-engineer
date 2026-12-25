@@ -5,6 +5,7 @@
 import { Suspense, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, addEffect, useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { input, stage, type SceneId } from "./input";
 import {
@@ -31,6 +32,7 @@ import { MODEL, withMeshopt } from "./desk/developerRig";
 import { Agents, Certs, Education, Impact } from "./DioramasHome";
 import { AtTheDesk, CloudOps, Office, Process, Retail } from "./DioramasWork";
 import { Awards, Github, Presence, Projects, Skills } from "./DioramasMore";
+import { Health } from "./DioramaHealth";
 import { Studio } from "./desk/Studio";
 import { startSmoothScroll, tickSmoothScroll } from "../lib/scroll";
 
@@ -40,6 +42,8 @@ const MAX_DPR = 1.5;
 // off to the side of the screen is not stretched toward the edge.
 const CAM_FOV = 30;
 const CAM_Z = 11;
+/** Width of the stage's own column in pixels. Same formula as --stage-w in index.css. */
+const columnWidth = (page: number) => clamp(page * 0.32, 320, 600);
 
 function useSceneColors(): SceneColors {
   const [palette, setPalette] = useState(() => document.documentElement.dataset.palette);
@@ -123,6 +127,7 @@ const DIORAMAS: { id: SceneId[]; el: ReactNode }[] = [
   { id: ["retail"], el: <Retail /> },
   { id: ["process"], el: <Process /> },
   { id: ["cloud"], el: <CloudOps /> },
+  { id: ["health"], el: <Health /> },
   { id: ["education"], el: <Education /> },
   { id: ["skills"], el: <Skills /> },
   { id: ["certs"], el: <Certs /> },
@@ -200,6 +205,105 @@ function Cast({ children }: { children: ReactNode }) {
 
 const ARC_SEGMENTS = 96;
 
+/** Where the reader has turned the platform by hand, on top of the scroll's own turn. */
+class Spin {
+  yaw = 0;
+  private speed = 0;
+  private scene: SceneId = "hero";
+  held = false;
+
+  /** `dx` is in pixels, `dt` in seconds. */
+  drag(dx: number, dt: number) {
+    this.yaw += dx * 0.0085;
+    this.speed = damp(this.speed, (dx * 0.0085) / Math.max(dt, 0.008), 12, Math.max(dt, 0.008));
+  }
+  step(dt: number) {
+    if (this.held) return;
+    if (this.scene !== stage.active) {
+      // The next scene arrives facing forward.
+      this.scene = stage.active;
+      this.speed = 0;
+      this.yaw -= Math.round(this.yaw / (Math.PI * 2)) * Math.PI * 2;
+    }
+    this.speed = damp(this.speed, 0, 2.6, dt);
+    this.yaw += this.speed * dt;
+    const rest = Math.round(this.yaw / (Math.PI * 2)) * Math.PI * 2;
+    // Once it has run out, it drifts back to its front, more quickly when the page moves on.
+    if (Math.abs(this.speed) < 0.15) this.yaw = damp(this.yaw, rest, Math.abs(smooth.vel) > 0.05 ? 3 : 0.55, dt);
+  }
+}
+
+const TAKEN = "a, button, input, select, textarea, label, summary, dialog, iframe, nav, header, [role=button], [role=dialog]";
+
+/** Lets a mouse or pen turn the platform. Touch is left to scrolling the page. */
+function useSpin(): React.RefObject<Spin> {
+  const spin = useRef(new Spin());
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>("[data-scroll-root]");
+    if (!root) return;
+    const s = spin.current;
+    let from = { x: 0, last: 0, time: 0, moved: false };
+    const free = (e: PointerEvent | MouseEvent) =>
+      window.innerWidth >= WIDE &&
+      e.clientX > window.innerWidth - columnWidth(window.innerWidth) &&
+      e.clientX < root.clientWidth && // not the scroll bar
+      !(e.target instanceof Element && e.target.closest(TAKEN)) &&
+      root.style.cursor !== "pointer"; // something on the desk is under the cursor
+    const down = (e: PointerEvent) => {
+      from.moved = false;
+      if (e.pointerType === "touch" || e.button !== 0 || !free(e)) return;
+      s.held = true;
+      from = { x: e.clientX, last: e.clientX, time: e.timeStamp, moved: false };
+      root.dataset.grab = "held";
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      if (!s.held) {
+        if (free(e)) root.dataset.grab = "";
+        else delete root.dataset.grab;
+        return;
+      }
+      s.drag(e.clientX - from.last, (e.timeStamp - from.time) / 1000);
+      from.last = e.clientX;
+      from.time = e.timeStamp;
+      if (Math.abs(e.clientX - from.x) > 4 && !from.moved) {
+        from.moved = true;
+        document.documentElement.dataset.turned = ""; // the hint has done its work
+      }
+    };
+    const up = () => {
+      if (!s.held) return;
+      s.held = false;
+      root.dataset.grab = "";
+    };
+    // Turning is not clicking, and it marks no text.
+    const click = (e: MouseEvent) => {
+      if (from.moved) e.stopImmediatePropagation();
+      from.moved = false;
+    };
+    const press = (e: MouseEvent) => s.held && e.preventDefault();
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    window.addEventListener("blur", up);
+    window.addEventListener("mousedown", press);
+    window.addEventListener("click", click, true);
+    return () => {
+      up();
+      delete root.dataset.grab;
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("blur", up);
+      window.removeEventListener("mousedown", press);
+      window.removeEventListener("click", click, true);
+    };
+  }, []);
+  return spin;
+}
+
 /**
  * The turntable. It carries whichever diorama is active, places it beside the
  * content (or behind it on narrow screens), and turns with the scroll.
@@ -211,18 +315,27 @@ function Stage({ children }: { children: ReactNode }) {
   const tilt = useRef<THREE.Group>(null);
   const turn = useRef<THREE.Group>(null);
   const arcStep = useRef(-1);
+  const spin = useSpin();
   const placed = useRef(false);
+  const lean = useRef(0); // the turn that comes from the scroll and the pointer
   const target = useMemo(() => new THREE.Object3D(), []);
 
   // A flat ring that fills as you read through the content in focus.
   const arc = useMemo(() => new THREE.RingGeometry(1.775, 1.8, ARC_SEGMENTS, 1), []);
-  const platform = useMemo(() => new THREE.CylinderGeometry(1.88, 1.9, 0.1, 128), []);
+  const platform = useMemo(() => {
+    const edge: [number, number][] = [[0, 0], [1.9, 0], [1.91, 0.01], [1.91, 0.075], [1.905, 0.088], [1.89, 0.096], [1.875, 0.098], [0, 0.098]];
+    return toCreasedNormals(new THREE.LatheGeometry(edge.map(([x, y]) => new THREE.Vector2(x, y)), 144), 0.6);
+  }, []);
+  const rim = useMemo(() => new THREE.CylinderGeometry(1.86, 1.86, 0.03, 144, 1, true), []);
+  const top = useMemo(() => new THREE.CircleGeometry(1.876, 144).rotateX(-Math.PI / 2), []);
   useEffect(
     () => () => {
       arc.dispose();
       platform.dispose();
+      rim.dispose();
+      top.dispose();
     },
-    [arc, platform],
+    [arc, platform, rim, top],
   );
 
   useFrame((state, rawDt) => {
@@ -234,9 +347,7 @@ function Stage({ children }: { children: ReactNode }) {
     let centerY: number;
     let scale: number;
     if (size.width >= WIDE) {
-      // Same formula as --stage-w in index.css.
-      const colPx = clamp(size.width * 0.32, 320, 600);
-      const col = (colPx / size.width) * viewport.width;
+      const col = (columnWidth(size.width) / size.width) * viewport.width;
       x = viewport.width / 2 - col / 2 - viewport.width * 0.012;
       scale = Math.min(col / 4.0, (viewport.height * 0.66) / 3.3);
       centerY = -viewport.height * 0.03;
@@ -270,7 +381,10 @@ function Stage({ children }: { children: ReactNode }) {
     // Face the camera from wherever the stage sits, then sweep with progress.
     const face = -Math.atan2(g.position.x, CAM_Z);
     const yaw = face + (smooth.progress - 0.5) * 1.15 * MOTION + smooth.x * 0.16 * MOTION;
-    turn.current!.rotation.y = damp(turn.current!.rotation.y, yaw, 5, dt);
+    const s = spin.current;
+    s.step(dt);
+    lean.current = damp(lean.current, yaw, 5, dt);
+    turn.current!.rotation.y = lean.current + s.yaw;
     tilt.current!.rotation.x = damp(
       tilt.current!.rotation.x,
       0.27 - smooth.y * 0.05 * MOTION + clamp(smooth.vel * 0.035, -0.12, 0.12) * MOTION,
@@ -307,11 +421,15 @@ function Stage({ children }: { children: ReactNode }) {
         shadow-radius={4}
       />
       <group ref={tilt}>
-        {/* a matte platform with a stepped base */}
-        <mesh geometry={platform} material={m.floor} position={[0, -0.062, 0]} receiveShadow />
-        <mesh geometry={platform} material={m.dark} position={[0, -0.13, 0]} scale={[0.95, 0.5, 0.95]} />
+        {/* a turntable: a soft-edged plate on a lit gap and a dark foot */}
+        <mesh geometry={platform} material={m.floor} position={[0, -0.112, 0]} />
+        <mesh geometry={rim} material={m.glow} position={[0, -0.125, 0]} />
+        <mesh geometry={platform} material={m.dark} position={[0, -0.21, 0]} scale={[0.985, 0.72, 0.985]} />
         <mesh geometry={arc} material={m.glow} rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[0, -0.004, 0]} />
-        <group ref={turn}>{children}</group>
+        <group ref={turn}>
+          <mesh geometry={top} material={m.dial} position={[0, -0.011, 0]} receiveShadow />
+          {children}
+        </group>
       </group>
     </group>
   );

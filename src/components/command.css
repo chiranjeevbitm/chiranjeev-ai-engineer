@@ -1,0 +1,28 @@
+.command[open] { place-items: start center; padding: min(14vh, 8rem) 1rem 1rem; }
+.command-panel { display: flex; flex-direction: column; width: min(40rem, 100%); max-height: min(68vh, 36rem); border: 1px solid var(--row-line); border-radius: 16px; background: var(--bg); box-shadow: 0 30px 80px rgb(0 0 0 / 0.3); overflow: hidden; }
+.command-input { display: flex; align-items: center; gap: 0.75rem; padding: 0 0.6rem 0 1.15rem; border-bottom: 1px solid var(--row-line); color: var(--text-muted); }
+.command-input input { flex: 1; min-width: 0; height: 3.5rem; border: 0; background: none; color: var(--text); font-size: 1rem; outline: none; }
+.command-input input::placeholder { color: var(--text-muted); opacity: 1; }
+.command-close { min-height: 2.5rem; padding: 0 0.75rem; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; }
+.command-close:hover { background: var(--row-hover); color: var(--text); }
+.command-close:focus-visible { outline: 2px solid var(--accent); }
+.command-list { flex: 1; min-height: 0; padding: 0.4rem 0.5rem 0.75rem; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 2.2rem 0 0.5rem; }
+.command-group { padding: 0.8rem 0.65rem 0.35rem; font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); }
+.command-row { display: grid; grid-template-columns: 1.1rem auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.35rem 0.65rem; border-radius: 9px; font-size: 0.95rem; cursor: pointer; }
+.command-row svg { color: var(--text-muted); }
+.command-row[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.command-label { font-weight: 550; }
+.command-hint { overflow: hidden; font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; text-overflow: ellipsis; }
+.command-on { font-size: 0.8125rem; font-weight: 600; color: var(--accent); }
+.command-none { padding: 2rem 0.75rem; color: var(--text-muted); }
+.command-note:not(:empty) { padding: 0.7rem 1.15rem; border-top: 1px solid var(--row-line); font-size: 0.875rem; font-weight: 550; }
+@media (prefers-reduced-motion: no-preference) {
+  .command[open] .command-panel { animation: command-in 0.2s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+}
+@keyframes command-in { from { opacity: 0; transform: translateY(-8px) scale(0.985); } }
+@media (max-width: 640px) {
+  .command[open] { padding: 0.75rem; }
+  .command-panel { max-height: 62dvh; }
+  .command-hint { display: none; }
+  .command-row { grid-template-columns: 1.1rem minmax(0, 1fr) auto; }
+}
