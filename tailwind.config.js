@@ -46,10 +46,11 @@ export default {
       },
       fontFamily: {
         "body-md": ["Inter", "sans-serif"],
-        "code-sm": ["JetBrains Mono", "monospace"],
+        code: ["JetBrains Mono", "monospace"],
+        "code-sm": ["Inter", "sans-serif"],
         "headline-lg": ["Inter", "sans-serif"],
         "headline-lg-mobile": ["Inter", "sans-serif"],
-        "label-caps": ["JetBrains Mono", "monospace"],
+        "label-caps": ["Inter", "sans-serif"],
         "headline-xl": ["Inter", "sans-serif"],
       },
       fontSize: {
@@ -61,8 +62,8 @@ export default {
         ],
         "headline-lg-mobile": ["clamp(1.25rem, 4vw, 1.75rem)", { lineHeight: "1.25", fontWeight: "600" }],
         "label-caps": [
-          "clamp(0.6875rem, 1.5vw, 0.75rem)",
-          { lineHeight: "1.3", letterSpacing: "0.1em", fontWeight: "600" },
+          "0.8125rem",
+          { lineHeight: "1.4", letterSpacing: "0", fontWeight: "600" },
         ],
         "headline-xl": [
           "clamp(1.75rem, 4.5vw, 3rem)",

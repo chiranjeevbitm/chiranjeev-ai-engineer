@@ -39,7 +39,8 @@ export default function PortfolioScroll() {
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            const id = entry.target.getAttribute("id");
+            // A block can count as part of another section, as in Minimal.
+            const id = (entry.target as HTMLElement).dataset.section || entry.target.id;
             if (id && SECTION_NAMES.includes(id)) {
               setActiveSection(id);
               window.history.replaceState(null, "", `#${id}`);
@@ -70,8 +71,15 @@ export default function PortfolioScroll() {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    // On a phone the button would lie on the text, so it only comes out when the
+    // reader turns back up the page.
+    const narrow = window.matchMedia("(max-width: 767px)");
+    let last = container.scrollTop;
     const handleScroll = () => {
-      setScrollTopVisible(container.scrollTop > 400);
+      const top = container.scrollTop;
+      if (Math.abs(top - last) < 6 && top > 400) return;
+      setScrollTopVisible(top > 400 && (!narrow.matches || top < last));
+      last = top;
     };
     container.addEventListener("scroll", handleScroll, { passive: true });
     return () => container.removeEventListener("scroll", handleScroll);
@@ -98,22 +106,22 @@ export default function PortfolioScroll() {
           </Suspense>
         ) : (
           <>
-            <div className="snap-start min-h-screen" id="home" data-section>
+            <div className="snap-start min-h-screen" id="home" data-section="">
               <HomeSection onNavigate={handleSectionNav} onOpenResume={onOpenResume} />
             </div>
-            <div className="snap-start min-h-screen" id="experience" data-section>
+            <div className="snap-start min-h-screen" id="experience" data-section="">
               <ExperienceSection />
             </div>
-            <div className="snap-start min-h-screen" id="healthcare" data-section>
+            <div className="snap-start min-h-screen" id="healthcare" data-section="">
               <HealthcareSection />
             </div>
-            <div className="snap-start min-h-screen" id="skills" data-section>
+            <div className="snap-start min-h-screen" id="skills" data-section="">
               <SkillsSection onOpenResume={onOpenResume} />
             </div>
-            <div className="snap-start min-h-screen" id="projects" data-section>
+            <div className="snap-start min-h-screen" id="projects" data-section="">
               <ProjectsSection />
             </div>
-            <div className="snap-start contact-section" id="contact" data-section data-scene="contact">
+            <div className="snap-start contact-section" id="contact" data-section="" data-scene="contact">
               <div className="contact-inner">
                 <Contact onOpenResume={onOpenResume} />
               </div>

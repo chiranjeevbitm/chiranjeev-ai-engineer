@@ -3,6 +3,7 @@ import { Activity, HeartPulse, Stethoscope } from "lucide-react";
 import { healthcareItems, healthcareMoreItems } from "../data/work";
 import StatGrid from "../components/StatGrid";
 import WorkList from "../components/work/WorkList";
+import { inView } from "../lib/reveal";
 
 const highlights = [
   { value: "In production", label: "Hospital management system at I.T. Memorial Hospital, Muzaffarpur, since 15 Dec 2026" },
@@ -37,8 +38,8 @@ export default function HealthcareSection() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
+          viewport={inView}
+          transition={{ duration: 0.4 }}
           className="glass-card-light rounded-xl p-6 md:p-8 mb-stack-lg flex flex-col md:flex-row gap-5 md:items-center"
         >
           <div className="w-12 h-12 shrink-0 rounded-xl bg-emerald-500/10 border border-emerald-600/30 flex items-center justify-center dark:border-emerald-400/30">

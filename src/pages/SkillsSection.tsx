@@ -4,13 +4,14 @@ import { Boxes, BrainCircuit, ChevronDown, Cloud, Cpu, Database, ExternalLink, F
 import { certifications, type Certification } from "../data/projects";
 import { allSkills, awards, skillCategories, type SkillCategory } from "../data/skills";
 import { Collapsible, ToggleButton } from "../components/Collapsible";
+import { inView } from "../lib/reveal";
 import "./skills.css";
 
 const rise = {
-  initial: { opacity: 0, y: 24 },
+  initial: { opacity: 0, y: 20 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-50px" },
-  transition: { duration: 0.5, ease: "easeOut" as const },
+  viewport: inView,
+  transition: { duration: 0.4, ease: "easeOut" as const },
 };
 
 const SKILL_ICONS: Record<SkillCategory, LucideIcon> = {

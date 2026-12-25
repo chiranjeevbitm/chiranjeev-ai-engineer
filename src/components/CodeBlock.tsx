@@ -10,9 +10,90 @@ const codeSnippet = `const developer = {
   passion: "Building intelligent interfaces",
 };`;
 
+const tokenize = (code: string) => {
+  const tokens: { text: string; color: string }[] = [];
+  let i = 0;
+  while (i < code.length) {
+    if (code[i] === "\n") {
+      tokens.push({ text: "\n", color: "transparent" });
+      i++;
+      continue;
+    }
+    if (code[i] === " ") {
+      tokens.push({ text: " ", color: "var(--text-muted)" });
+      i++;
+      continue;
+    }
+    // Keywords
+    if (/^(const|let|var|return|export|default|function)/.test(code.slice(i))) {
+      const match = code.slice(i).match(/^(const|let|var|return|export|default|function)/)![0];
+      tokens.push({ text: match, color: "#c084fc" });
+      i += match.length;
+      continue;
+    }
+    // Numbers
+    if (/[0-9]/.test(code[i])) {
+      let num = "";
+      while (i < code.length && /[0-9]/.test(code[i])) { num += code[i]; i++; }
+      tokens.push({ text: num, color: "#f59e0b" });
+      continue;
+    }
+    // String literals
+    if (code[i] === '"' || code[i] === "'" || code[i] === "`") {
+      const quote = code[i];
+      let str = quote;
+      i++;
+      while (i < code.length && code[i] !== quote) { str += code[i]; i++; }
+      if (i < code.length) { str += code[i]; i++; }
+      tokens.push({ text: str, color: "#10b981" });
+      continue;
+    }
+    // Property access (word after dot)
+    if (code[i] === ".") {
+      let dot = ".";
+      i++;
+      while (i < code.length && /[a-zA-Z]/.test(code[i])) {
+        // Check if it's a keyword like "split", "map", etc.
+        dot += code[i]; i++;
+      }
+      tokens.push({ text: dot, color: "#60a5fa" });
+      continue;
+    }
+    // Comments
+    if (code[i] === "/" && code[i+1] === "/") {
+      let comment = "";
+      while (i < code.length && code[i] !== "\n") { comment += code[i]; i++; }
+      tokens.push({ text: comment, color: "#6b7280" });
+      continue;
+    }
+    // Punctuation
+    if (/[{}(),;:[\]<>]/.test(code[i])) {
+      tokens.push({ text: code[i], color: "var(--text)" });
+      i++;
+      continue;
+    }
+    // Default: word characters
+    let word = "";
+    while (i < code.length && /[a-zA-Z_]/.test(code[i])) { word += code[i]; i++; }
+    if (word) {
+      tokens.push({ text: word, color: word === "name" || word === "role" || word === "languages" || word === "expertise" || word === "experience" || word === "passion" ? "#7dd3fc" : "var(--text-muted)" });
+      continue;
+    }
+    // Fallback
+    tokens.push({ text: code[i], color: "var(--text-muted)" });
+    i++;
+  }
+  return tokens;
+};
+
+// Every word of the snippet with its colour and where it ends.
+let end = 0;
+const allTokens = tokenize(codeSnippet).map((t) => ({ ...t, end: (end += t.text.length) }));
+
 export default function CodeBlock() {
-  const [displayed, setDisplayed] = useState(0);
-  const [completed, setCompleted] = useState(false);
+  const [still] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [displayed, setDisplayed] = useState(still ? codeSnippet.length : 0);
+  const [completed, setCompleted] = useState(still);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -49,83 +130,6 @@ export default function CodeBlock() {
     }, 15);
   };
 
-  const tokenize = (code: string) => {
-    const tokens: { text: string; color: string }[] = [];
-    let i = 0;
-    while (i < code.length) {
-      if (code[i] === "\n") {
-        tokens.push({ text: "\n", color: "transparent" });
-        i++;
-        continue;
-      }
-      if (code[i] === " ") {
-        tokens.push({ text: " ", color: "var(--text-muted)" });
-        i++;
-        continue;
-      }
-      // Keywords
-      if (/^(const|let|var|return|export|default|function)/.test(code.slice(i))) {
-        const match = code.slice(i).match(/^(const|let|var|return|export|default|function)/)![0];
-        tokens.push({ text: match, color: "#c084fc" });
-        i += match.length;
-        continue;
-      }
-      // Numbers
-      if (/[0-9]/.test(code[i])) {
-        let num = "";
-        while (i < code.length && /[0-9]/.test(code[i])) { num += code[i]; i++; }
-        tokens.push({ text: num, color: "#f59e0b" });
-        continue;
-      }
-      // String literals
-      if (code[i] === '"' || code[i] === "'" || code[i] === "`") {
-        const quote = code[i];
-        let str = quote;
-        i++;
-        while (i < code.length && code[i] !== quote) { str += code[i]; i++; }
-        if (i < code.length) { str += code[i]; i++; }
-        tokens.push({ text: str, color: "#10b981" });
-        continue;
-      }
-      // Property access (word after dot)
-      if (code[i] === ".") {
-        let dot = ".";
-        i++;
-        while (i < code.length && /[a-zA-Z]/.test(code[i])) {
-          // Check if it's a keyword like "split", "map", etc.
-          dot += code[i]; i++;
-        }
-        tokens.push({ text: dot, color: "#60a5fa" });
-        continue;
-      }
-      // Comments
-      if (code[i] === "/" && code[i+1] === "/") {
-        let comment = "";
-        while (i < code.length && code[i] !== "\n") { comment += code[i]; i++; }
-        tokens.push({ text: comment, color: "#6b7280" });
-        continue;
-      }
-      // Punctuation
-      if (/[{}(),;:[\]<>]/.test(code[i])) {
-        tokens.push({ text: code[i], color: "var(--text)" });
-        i++;
-        continue;
-      }
-      // Default: word characters
-      let word = "";
-      while (i < code.length && /[a-zA-Z_]/.test(code[i])) { word += code[i]; i++; }
-      if (word) {
-        tokens.push({ text: word, color: word === "name" || word === "role" || word === "languages" || word === "expertise" || word === "experience" || word === "passion" ? "#7dd3fc" : "var(--text-muted)" });
-        continue;
-      }
-      // Fallback
-      tokens.push({ text: code[i], color: "var(--text-muted)" });
-      i++;
-    }
-    return tokens;
-  };
-
-  const allTokens = tokenize(codeSnippet);
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -138,41 +142,19 @@ export default function CodeBlock() {
         <span className="w-3 h-3 rounded-full bg-red-500" />
         <span className="w-3 h-3 rounded-full bg-yellow-500" />
         <span className="w-3 h-3 rounded-full bg-green-500" />
-        <span className="ml-2 font-code-sm text-xs text-[var(--text-muted)]">developer.js</span>
+        <span className="ml-2 font-code text-xs text-[var(--text-muted)]">developer.js</span>
       </div>
 
       {/* Code content */}
-      <div className="p-4 font-code-sm text-sm leading-relaxed overflow-x-auto select-none bg-[var(--bg-surface)] min-h-[200px]">
-        <pre className="relative whitespace-pre-wrap break-words font-code-sm text-sm leading-relaxed m-0">
-          <code>
-            {completed ? (
-              // Full rendered code with proper syntax highlighting
-              allTokens.map((token, i) => (
-                <span key={i} style={{ color: token.color }}>{token.text}</span>
-              ))
-            ) : (
-              // Character-by-character typing animation
-              codeSnippet.split("").slice(0, displayed).map((char, i) => {
-                let color = "var(--text-muted)";
-                if (/["'`:;,{}]/.test(char)) color = "var(--text)";
-                if (/[0-9]/.test(char)) color = "#f59e0b";
-                if (char === '"' || char === "'") color = "#f59e0b";
-                return (
-                  <span key={i} style={{ color }}>
-                    {char === "\n" ? "\n" : char}
-                  </span>
-                );
-              })
-            )}
-            {!completed && (
-              <motion.span
-                animate={{ opacity: [1, 0] }}
-                transition={{ duration: 0.5, repeat: Infinity, repeatType: "reverse" }}
-                className="absolute mt-[3px] w-[2px] h-4 bg-[var(--accent)]"
-              />
-            )}
-            {/* What is still to be typed already takes up its space, so nothing below moves. */}
-            {!completed && <span aria-hidden className="invisible">{codeSnippet.slice(displayed)}</span>}
+      <div className="p-4 font-code text-sm leading-relaxed overflow-x-auto select-none bg-[var(--bg-surface)] min-h-[200px]">
+        <pre className="relative whitespace-pre-wrap break-words font-code text-sm leading-relaxed m-0">
+          <code className="font-code">
+            {/* Laid out once in full; each word lights up as it is "typed", so nothing moves. */}
+            {allTokens.map((token, i) => (
+              <span key={i} className={token.end <= displayed ? undefined : "opacity-20"} style={{ color: token.color }}>
+                {token.text}
+              </span>
+            ))}
             <motion.button
               initial={{ opacity: 0 }}
               animate={{ opacity: completed ? 1 : 0 }}

@@ -4,10 +4,11 @@ import { Award, BookOpen, ExternalLink, Calendar, Newspaper, TrendingUp, Chevron
 import { certifications } from "../data/projects";
 import { articles, education, timeline } from "../data/experience";
 import { Collapsible, ToggleButton } from "../components/Collapsible";
+import { inView } from "../lib/reveal";
 
 const fadeIn = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" as const } },
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" as const } },
 };
 
 const stagger = {
@@ -95,6 +96,8 @@ const ROLE_SCENES = ["office", "retail", "process", "cloud"];
 
 export default function ExperienceSection() {
   const [articlesOpen, setArticlesOpen] = useState(false);
+  // On a phone the first group alone fills three screens, so it starts closed.
+  const [narrow] = useState(() => window.innerWidth < 768);
 
   return (
     <div className="min-h-screen bg-background text-on-background dark:bg-[#131313] selection:bg-primary/20">
@@ -109,16 +112,14 @@ export default function ExperienceSection() {
               variants={stagger}
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true, margin: "-50px" }}
-              className="relative pl-8"
+              viewport={inView}
+              className="relative pl-6 md:pl-8"
             >
               <div className="absolute left-0 top-2 bottom-0 w-px timeline-line opacity-40"></div>
               {timeline.map((item, i) => (
                 <motion.div key={item.company} data-scene={ROLE_SCENES[i]} variants={timelineEntry} className="relative mb-12 last:mb-0">
-                  <div className={`absolute -left-[36px] top-2 w-5 h-5 ${item.color} rounded-full border-4 border-background dark:border-[#131313] ${i === 0 ? "glow-ice" : ""} flex items-center justify-center`}>
-                    <span className="text-[8px] text-white font-bold">{item.logo}</span>
-                  </div>
-                  <div className={`glass-card-light p-stack-lg rounded-xl ${i === 0 ? "glow-ice" : ""}`}>
+                  <div className={`absolute -left-[33px] md:-left-[41px] top-7 md:top-9 w-[18px] h-[18px] ${item.color} rounded-full border-4 border-background dark:border-[#131313] ${i === 0 ? "glow-ice" : ""}`} aria-hidden />
+                  <div className={`glass-card-light p-5 md:p-stack-lg rounded-xl ${i === 0 ? "glow-ice" : ""}`}>
                     <div className="flex flex-col md:flex-row md:justify-between md:items-start mb-stack-md">
                       <div>
                         <div className="flex items-center gap-3 mb-1">
@@ -129,7 +130,7 @@ export default function ExperienceSection() {
                         </div>
                         <p className={`text-[0.95rem] ${item.textColor} font-semibold`}>{item.role}</p>
                       </div>
-                      <span className="inline-flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant bg-white/40 px-3 py-1 rounded-full border border-white/60 mt-2 md:mt-0 dark:bg-white/10 dark:border-white/10">
+                      <span className="inline-flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant bg-white/40 self-start whitespace-nowrap px-3 py-1 rounded-full border border-white/60 mt-2 md:mt-0 dark:bg-white/10 dark:border-white/10">
                         <Calendar className="w-3 h-3" /> {item.period}
                       </span>
                     </div>
@@ -140,7 +141,7 @@ export default function ExperienceSection() {
                         </div>
                       )}
                       {item.groups?.map((group, gi) => (
-                        <GroupAccordion key={group.title} title={group.title} items={group.items} defaultOpen={gi === 0} />
+                        <GroupAccordion key={group.title} title={group.title} items={group.items} defaultOpen={gi === 0 && !narrow} />
                       ))}
                       {item.highlights.length > 0 && (
                         <BulletList items={item.highlights} limit={2} icon={i < 2 ? "check_circle" : "arrow_forward"} />
@@ -158,8 +159,8 @@ export default function ExperienceSection() {
               variants={fadeIn}
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true }}
-              className="glass-card-light p-stack-lg rounded-xl"
+              viewport={inView}
+              className="glass-card-light p-5 md:p-stack-lg rounded-xl"
             >
               <div className="flex items-center gap-3 mb-stack-lg">
                 <BookOpen className="w-6 h-6 text-primary dark:text-[#d0bcff]" />
@@ -171,8 +172,8 @@ export default function ExperienceSection() {
                     key={e.label}
                     initial={{ opacity: 0, y: 10 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.1, duration: 0.3 }}
+                    viewport={inView}
+                    transition={{ delay: i * 0.04, duration: 0.3 }}
                   >
                     {i > 0 && <div className="border-t border-white/60 pt-4 dark:border-white/10" />}
                     <p className="font-label-caps text-label-caps text-primary dark:text-[#d0bcff] font-bold mb-1">{e.label}</p>
@@ -189,8 +190,8 @@ export default function ExperienceSection() {
               variants={fadeIn}
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true }}
-              className="glass-card-light p-stack-lg rounded-xl"
+              viewport={inView}
+              className="glass-card-light p-5 md:p-stack-lg rounded-xl"
             >
               <div className="flex items-center gap-3 mb-stack-lg">
                 <Award className="w-6 h-6 text-secondary dark:text-[#4cd7f6]" />
@@ -216,7 +217,7 @@ export default function ExperienceSection() {
                       {featured.initial}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-[var(--on-surface)] truncate">{featured.title}</p>
+                      <p className="text-sm font-bold text-[var(--on-surface)] leading-snug">{featured.title}</p>
                       <p className="text-xs text-[var(--on-surface-variant)]">{featured.org} • {featured.year}</p>
                     </div>
                     {featured.link && (
@@ -259,8 +260,8 @@ export default function ExperienceSection() {
               variants={fadeIn}
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true }}
-              className="glass-card-light p-stack-lg rounded-xl"
+              viewport={inView}
+              className="glass-card-light p-5 md:p-stack-lg rounded-xl"
             >
               <div className="flex items-center gap-3 mb-stack-lg">
                 <Newspaper className="w-6 h-6 text-primary dark:text-[#d0bcff]" />
@@ -275,13 +276,13 @@ export default function ExperienceSection() {
                     rel="noopener noreferrer"
                     initial={{ opacity: 0, y: 10 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.08, duration: 0.3 }}
+                    viewport={inView}
+                    transition={{ delay: i * 0.04, duration: 0.3 }}
                     className="block p-3 bg-white/40 rounded-lg border border-white/60 hover:bg-white/80 transition-all dark:bg-white/5 dark:border-white/10 dark:hover:bg-white/10 group"
                   >
                     <div className="flex justify-between items-start gap-2">
                       <div className="flex-1">
-                        <p className="text-sm font-semibold text-[var(--on-surface)] group-hover:text-primary dark:group-hover:text-[#d0bcff] transition-colors line-clamp-2">
+                        <p className="text-sm font-semibold text-[var(--on-surface)] group-hover:text-primary dark:group-hover:text-[#d0bcff] transition-colors line-clamp-3">
                           {article.title}
                         </p>
                         <div className="flex items-center gap-2 mt-1">
@@ -305,13 +306,13 @@ export default function ExperienceSection() {
                     rel="noopener noreferrer"
                     initial={{ opacity: 0, y: 10 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.08, duration: 0.3 }}
+                    viewport={inView}
+                    transition={{ delay: i * 0.04, duration: 0.3 }}
                     className="block p-3 bg-white/40 rounded-lg border border-white/60 hover:bg-white/80 transition-all dark:bg-white/5 dark:border-white/10 dark:hover:bg-white/10 group"
                   >
                     <div className="flex justify-between items-start gap-2">
                       <div className="flex-1">
-                        <p className="text-sm font-semibold text-[var(--on-surface)] group-hover:text-primary dark:group-hover:text-[#d0bcff] transition-colors line-clamp-2">
+                        <p className="text-sm font-semibold text-[var(--on-surface)] group-hover:text-primary dark:group-hover:text-[#d0bcff] transition-colors line-clamp-3">
                           {article.title}
                         </p>
                         <div className="flex items-center gap-2 mt-1">

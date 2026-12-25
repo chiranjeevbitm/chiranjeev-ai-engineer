@@ -82,7 +82,7 @@ export const allSkills: Skill[] = [
 export const awards = [
   { company: "Deloitte", title: "Applause Award, October 2026", desc: "Recognition for a GenAI session delivered to 1,000+ practitioners." },
   { company: "Deloitte", title: "Agentic AI Hackathon: Top 20", desc: "Top 20 prototypes of about 1,000 teams in the Ascend Agentic Harness Hackathon." },
-  { company: "Deloitte", title: "Applause Award 2026", desc: "Deloitte recognition for exceptional client impact." },
+  { company: "Deloitte", title: "Applause Award 2026", desc: "Recognition for exceptional client impact." },
   { company: "Deloitte", title: "Outstanding Performance Award 2025", desc: "Top performer designation for GenAI contributions." },
   { company: "Deloitte", title: "Best Performer Award 2025", desc: "Recognized for outstanding delivery and impact." },
   { company: "Deloitte", title: "Consultant-Level Bangalore Hackathon", desc: "1st Prize (team) for innovative AI solution." },

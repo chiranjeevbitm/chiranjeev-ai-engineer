@@ -9,6 +9,7 @@ import AnimatedBlobs from "../components/AnimatedBlobs";
 import MagneticButton from "../components/MagneticButton";
 import StatGrid, { type Stat } from "../components/StatGrid";
 import LiveButton from "../components/work/LiveButton";
+import { inView } from "../lib/reveal";
 
 interface Props {
   onNavigate: (section: string) => void;
@@ -86,22 +87,18 @@ export default function HomeSection({ onNavigate }: Props) {
       </section>
 
       {/* About Section */}
-      <motion.section
-        initial={{ opacity: 0, y: 40 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
+      <section
         className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-stack-lg snap-start"
         id="about"
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter stage-about">
           <motion.div
             data-scene="agents"
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="md:col-span-2 glass-card-light p-10 rounded-xl glow-hover-light transition-all"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={inView}
+            transition={{ duration: 0.4 }}
+            className="md:col-span-2 glass-card-light p-6 md:p-10 rounded-xl glow-hover-light transition-all"
           >
             <h2 className="font-headline-lg text-headline-lg text-primary dark:text-[#d0bcff] mb-6">
               About me
@@ -142,17 +139,17 @@ export default function HomeSection({ onNavigate }: Props) {
             </div>
           </motion.div>
           <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.2 }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={inView}
+            transition={{ duration: 0.4, delay: 0.06 }}
             className="space-y-4 stage-about-side"
           >
-            <div data-scene="education" className="glass-card-light p-8 rounded-xl glow-hover-light transition-all">
+            <div data-scene="education" className="glass-card-light p-6 md:p-8 rounded-xl glow-hover-light transition-all">
               <div className="text-sm font-semibold text-secondary dark:text-[#4cd7f6] mb-2 flex items-center gap-2">
                 <BookOpen className="w-4 h-4" /> Education
               </div>
-              <div className="font-headline-lg text-headline-lg text-[var(--on-surface)] mb-1 tracking-tighter">Master's in ML & AI — LJMU</div>
+              <div className="font-headline-lg text-headline-lg text-[var(--on-surface)] mb-1 tracking-tighter">Master's in ML & AI</div>
               <div className="font-body-md text-body-md text-[var(--on-surface-variant)] mb-4">Liverpool John Moores University</div>
               <div className="border-t border-white/50 pt-4 dark:border-white/10 space-y-3">
                 <div className="flex items-center gap-3">
@@ -175,7 +172,7 @@ export default function HomeSection({ onNavigate }: Props) {
                 </div>
               </div>
             </div>
-            <div data-scene="certs" className="glass-card-light p-8 rounded-xl glow-hover-light transition-all">
+            <div data-scene="certs" className="glass-card-light p-6 md:p-8 rounded-xl glow-hover-light transition-all">
               <div className="text-sm font-semibold text-purple-700 dark:text-purple-400 mb-2 flex items-center gap-2">
                 <Award className="w-4 h-4" /> Certified
               </div>
@@ -189,13 +186,13 @@ export default function HomeSection({ onNavigate }: Props) {
             </div>
           </motion.div>
         </div>
-      </motion.section>
+      </section>
 
       {/* Skills Summary */}
       <motion.section
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
+        viewport={inView}
         transition={{ duration: 0.5 }}
         className="bg-surface py-20 border-y border-white/50 snap-start dark:bg-[#1c1b1b] dark:border-white/5"
         id="skills-summary"
@@ -205,7 +202,7 @@ export default function HomeSection({ onNavigate }: Props) {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            viewport={inView}
             transition={{ duration: 0.5 }}
             className="mb-10"
           >

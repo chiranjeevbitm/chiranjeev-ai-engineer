@@ -117,7 +117,10 @@ html.dark .nav-resume { color: #10141b; }
   .nav-menu-search { display: flex; }
 }
 /* The narrowest bars drop the initials: Home is the first link of the menu. */
-@media (max-width: 409px) { .nav-name { display: none; } }
+@media (max-width: 409px) {
+  .nav-name { display: none; }
+  .nav-tools { flex: 1; justify-content: space-between; }
+}
 @media (max-width: 350px) {
   .site-nav-row { gap: 0.4rem; padding: 0 0.5rem; }
   .nav-tools { gap: 0.15rem; }

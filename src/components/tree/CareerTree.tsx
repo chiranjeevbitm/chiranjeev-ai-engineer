@@ -226,7 +226,7 @@ export default function CareerTree({ onClose }: { onClose: () => void }) {
             )}
           </div>
           <div className="sheet-foot">
-            {flower && !item.id.startsWith("tree-") && <WorkLinks item={item} />}
+            {flower && (item.links.length > 0 || !item.id.startsWith("tree-")) && <WorkLinks item={item} />}
             <div className="work-pager">
               <button type="button" onClick={() => step(-1)} aria-label={flower ? "Previous flower" : "Previous branch"}>
                 <ChevronLeft size={18} aria-hidden />

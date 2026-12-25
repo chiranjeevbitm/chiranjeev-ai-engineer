@@ -30,9 +30,9 @@ const numbers = [
 const minimalProjects = projectItems.filter((p) => p.id !== "rdvconet");
 const certOrgs = [...new Set(certifications.map((c) => c.org))].map((org) => ({ org, items: certifications.filter((c) => c.org === org) }));
 
-function Section({ id, scroll, title, intro, children }: { id?: string; scroll?: boolean; title: string; intro?: string; children: ReactNode }) {
+function Section({ id, scroll, title, intro, children }: { id?: string; scroll?: boolean | "projects"; title: string; intro?: string; children: ReactNode }) {
   return (
-    <section id={id} {...(scroll ? { "data-section": "" } : {})} className="min-section">
+    <section id={id} {...(scroll ? { "data-section": scroll === true ? "" : scroll } : {})} className="min-section">
       <div className="min-side">
         <h2>{title}</h2>
         {intro && <p>{intro}</p>}
@@ -102,11 +102,11 @@ export default function MinimalPage({ onOpenResume }: { onOpenResume: () => void
         <WorkList items={[...healthcareItems, ...healthcareMoreItems]} label="Healthcare work" />
       </Section>
 
-      <Section id="live" title="Live and latest" intro="Pages you can open now, and my most recent public code.">
+      <Section id="live" scroll="projects" title="Live and latest" intro="Pages you can open now, and my most recent public code.">
         <LiveLists />
       </Section>
 
-      <Section title="Claude skills" intro="Open-source skills, plugins and an MCP server I use every day.">
+      <Section scroll="projects" title="Claude skills" intro="Open-source skills, plugins and an MCP server I use every day.">
         <WorkList items={skillItems} label="Claude skills" />
       </Section>
 
@@ -179,7 +179,7 @@ export default function MinimalPage({ onOpenResume }: { onOpenResume: () => void
             <li key={a.title}>
               <b>{a.title}</b>
               <span>
-                {a.company}. {a.desc}
+                {a.company.replace(/\.$/, "")}. {a.desc}
               </span>
             </li>
           ))}

@@ -138,6 +138,7 @@ html.dark { --live: #4ade80; }
 .case-title button::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
 .case-title button:focus-visible { outline: none; }
 .case-title button:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+.case-end { white-space: nowrap; }
 .case-arrow { display: inline-block; margin-left: 0.5rem; vertical-align: -0.12em; color: var(--row-soft); transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.18s ease; }
 .case-name { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--row-soft); white-space: nowrap; }
 .case-story { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2rem; margin-top: 0.9rem; }

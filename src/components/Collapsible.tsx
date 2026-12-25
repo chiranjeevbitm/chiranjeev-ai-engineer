@@ -42,7 +42,7 @@ export function ToggleButton({ open, onClick, closedLabel, openLabel = "Show les
       type="button"
       onClick={onClick}
       aria-expanded={open}
-      className={`inline-flex items-center gap-1.5 !min-h-0 py-1.5 text-sm font-code-sm text-primary dark:text-[#d0bcff] hover:underline ${className}`}
+      className={`inline-flex items-center gap-1.5 !min-h-0 py-1.5 text-sm font-medium text-primary dark:text-[#d0bcff] hover:underline ${className}`}
     >
       {open ? openLabel : closedLabel}
       <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />

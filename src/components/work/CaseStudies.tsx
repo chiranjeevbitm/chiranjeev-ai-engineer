@@ -13,8 +13,12 @@ export default function CaseStudies() {
         <li key={c.item.id} className="case">
           <h3 className="case-title">
             <button type="button" onClick={() => open(items, i)} aria-haspopup="dialog">
-              {c.title}
-              <ArrowRight className="case-arrow" size={20} aria-hidden />
+              {c.title.slice(0, c.title.lastIndexOf(" ") + 1)}
+              {/* The arrow stays on the line of the last word. */}
+              <span className="case-end">
+                {c.title.slice(c.title.lastIndexOf(" ") + 1)}
+                <ArrowRight className="case-arrow" size={20} aria-hidden />
+              </span>
             </button>
           </h3>
           <p className="case-name">

@@ -5,7 +5,7 @@
 import { education, timeline } from "./experience";
 import { certifications } from "./projects";
 import { roleItems } from "./roles";
-import { healthcareItems, healthcareMoreItems, projectItems, skillItems, type WorkItem } from "./work";
+import { healthcareItems, healthcareMoreItems, projectItems, skillItems, type WorkItem, type WorkLink } from "./work";
 
 export type BranchKind = "study" | "company" | "certs" | "health" | "own" | "open" | "latest";
 
@@ -80,6 +80,8 @@ const certs = (name: string, orgs: string[]) => {
     name,
   );
 };
+
+const PAPER: WorkLink = { kind: "article", label: "Read the paper", href: "https://arxiv.org/abs/2506.02153" };
 
 const TCS = job("Tata Consultancy Services").highlights;
 const SOROCO = job("Soroco").highlights;
@@ -223,8 +225,42 @@ export const branches: Branch[] = [
         }),
       ),
       ...pick(projectItems, "guardian-observability-sdks"),
-      flower(item("slm", "SLM research", "Latest work", "Research on small language models (SLMs) and the papers behind them.", { status: "In progress" })),
-      flower(item("fine-tuning", "Fine-tuning", "Latest work", "Research on fine-tuning language models.", { status: "In progress" })),
+      flower(
+        item("slm", "SLM research", "Latest work", "Can small language models do most of the work inside AI agents?", {
+          status: "In progress",
+          description:
+            "A close reading of \"Small Language Models are the Future of Agentic AI\" by NVIDIA Research and Georgia Tech, and of the newer papers that test the same idea. Most of what an agent asks a model is a small job, so the paper argues for small models by default and a large one only for the few calls that need it.",
+          groups: [
+            {
+              title: "My view",
+              items: [
+                "I agree with the direction, as long as small models are used well: a router, a checker and a test set for each job.",
+                "Model choice becomes a decision for each call, not one choice for the whole product.",
+                "The paper is thin on evidence. It has no experiments of its own, and its cost case leaves out routers, retries and testing.",
+              ],
+            },
+            {
+              title: "The paper's six steps",
+              items: ["Log the agent's model calls", "Clean the data and remove anything private", "Group the calls into repeated tasks", "Pick a small model for each task", "Fine-tune it on that task", "Repeat with fresh data"],
+            },
+          ],
+          tags: ["SLMs", "AI agents", "Phi-2", "Fine-tuning"],
+          links: [PAPER],
+        }),
+      ),
+      flower(
+        item("fine-tuning", "Fine-tuning Phi-2", "Latest work", "Fine-tuning Phi-2, a small language model from Microsoft.", {
+          status: "In progress",
+          description:
+            "Phi-2 has 2.7 billion parameters, small enough for one GPU. The NVIDIA paper cites it as a model that reaches the scores of 30-billion-parameter models on common sense and code while running about 15 times faster, which makes it a good base for tuning to one job.",
+          facts: [
+            { metric: "Parameters", value: "2.7B" },
+            { metric: "Made by", value: "Microsoft" },
+          ],
+          tags: ["Phi-2", "SLMs", "Fine-tuning"],
+          links: [PAPER],
+        }),
+      ),
     ],
   },
 ];
