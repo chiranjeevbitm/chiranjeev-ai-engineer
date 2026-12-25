@@ -8,13 +8,17 @@ import WorkProvider from "./work/WorkProvider";
 import { useMode } from "../context/ModeContext";
 
 const CommandMenu = lazy(() => import("./CommandMenu"));
+const CareerTree = lazy(() => import("./tree/CareerTree"));
 
 export default function Layout() {
   const [resumeOpen, setResumeOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
   const [menu, setMenu] = useState(false);
+  const [tree, setTree] = useState(false);
   const { is3D } = useMode();
   const openResume = useCallback(() => setResumeOpen(true), []);
+  const openTree = useCallback(() => setTree(true), []);
+  const closeTree = useCallback(() => setTree(false), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -36,7 +40,7 @@ export default function Layout() {
         </>
       )}
       <div className="relative z-10 min-h-screen flex flex-col">
-        <Navbar onOpenResume={openResume} onOpenMenu={() => setMenu(true)} activeSection={activeSection} />
+        <Navbar onOpenResume={openResume} onOpenMenu={() => setMenu(true)} onOpenTree={openTree} activeSection={activeSection} />
         <main className="flex-1">
           <Outlet
             context={{
@@ -47,7 +51,12 @@ export default function Layout() {
         </main>
         {menu && (
           <Suspense fallback={null}>
-            <CommandMenu onClose={() => setMenu(false)} onOpenResume={openResume} />
+            <CommandMenu onClose={() => setMenu(false)} onOpenResume={openResume} onOpenTree={openTree} />
+          </Suspense>
+        )}
+        {tree && (
+          <Suspense fallback={null}>
+            <CareerTree onClose={closeTree} />
           </Suspense>
         )}
         <ResumeModal isOpen={resumeOpen} onClose={() => setResumeOpen(false)} />

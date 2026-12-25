@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { REDUCED, damp } from "../kit";
+import { useCovered } from "../../lib/cover";
 import { FirstPaint, Pace } from "../pace";
 import DeskScene from "./DeskScene";
 import { Studio } from "./Studio";
@@ -60,6 +61,7 @@ function Rig({ still }: { still: boolean }) {
 export default function HeroCanvas({ dark, onReady }: { dark: boolean; onReady?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
+  const covered = useCovered();
   // Nothing is drawn until the light, the figure and every shader are ready;
   // until then the page stays free to scroll.
   const [lit, setLit] = useState(false);
@@ -82,7 +84,7 @@ export default function HeroCanvas({ dark, onReady }: { dark: boolean; onReady?:
     <div ref={box} className="absolute inset-0">
       <Canvas
         shadows="soft"
-        frameloop={visible && live ? "always" : "never"}
+        frameloop={visible && live && !covered ? "always" : "never"}
         dpr={[1, dpr]}
         camera={{ fov: 26, near: 0.5, far: 60, position: [0, 2, 9] }}
         gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}

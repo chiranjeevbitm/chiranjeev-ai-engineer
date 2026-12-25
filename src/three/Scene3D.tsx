@@ -5,6 +5,7 @@
 import { Suspense, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, addEffect, useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { useCovered } from "../lib/cover";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { input, stage, type SceneId } from "./input";
@@ -497,6 +498,7 @@ function Particles() {
 
 export default function Scene3D() {
   const c = useSceneColors();
+  const covered = useCovered();
   const mats = useMemo(() => makeMats(), []);
   useLayoutEffect(() => paintMats(mats, c), [mats, c]);
   useEffect(() => () => disposeMats(mats), [mats]);
@@ -514,7 +516,7 @@ export default function Scene3D() {
   return (
     <Canvas
       shadows={shadows ? "soft" : false}
-      frameloop={live ? "always" : "never"}
+      frameloop={live && !covered ? "always" : "never"}
       dpr={[Math.min(1, dpr), dpr]}
       camera={{ position: [0, 0, CAM_Z], fov: CAM_FOV, near: 0.1, far: 60 }}
       gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}

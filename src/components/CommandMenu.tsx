@@ -1,7 +1,7 @@
 // One box that reaches everything: sections, projects, views, themes, resume
 // and contact. Opens with Ctrl+K, Cmd+K or the button in the bar.
 import { useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
-import { ArrowUpRight, Box, Copy, CornerDownLeft, FileText, Hash, Mail, Palette, Radio, Search, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Box, Copy, CornerDownLeft, FileText, Hash, Mail, Palette, Radio, Search, Sparkles, Trees, type LucideIcon } from "lucide-react";
 import { CHANNELS, EMAIL, MAILTO } from "../data/contact";
 import { appItems, healthcareItems, healthcareMoreItems, pageItems, projectItems, skillItems } from "../data/work";
 import { useMode, type ViewMode } from "../context/ModeContext";
@@ -64,7 +64,7 @@ function search(all: Command[], query: string): Command[] {
   return hits.sort((a, b) => best.get(b.c.group)! - best.get(a.c.group)! || (a.c.group === b.c.group ? b.s - a.s : a.c.group < b.c.group ? -1 : 1)).map((h) => h.c);
 }
 
-export default function CommandMenu({ onClose, onOpenResume }: { onClose: () => void; onOpenResume: () => void }) {
+export default function CommandMenu({ onClose, onOpenResume, onOpenTree }: { onClose: () => void; onOpenResume: () => void; onOpenTree: () => void }) {
   const { mode, setMode, webglOk } = useMode();
   const { palette, setPalette } = useTheme();
   const work = useWork();
@@ -85,6 +85,7 @@ export default function CommandMenu({ onClose, onOpenResume }: { onClose: () => 
     () => [
       ...SECTIONS.map(([id, label]) => ({ id: `go-${id}`, group: "Go to", label, icon: Hash, run: () => void scrollToSection(id) })),
       { id: "resume", group: "Do", label: "View resume", words: "cv pdf download", icon: FileText, run: onOpenResume },
+      { id: "tree", group: "Do", label: "Open the career tree", words: "graph timeline journey education companies school college 3d", icon: Trees, run: onOpenTree },
       { id: "live", group: "Do", label: "See live work", words: "github pages apps recent repositories", icon: Radio, run: work.openLive },
       {
         id: "copy",
@@ -133,7 +134,7 @@ export default function CommandMenu({ onClose, onOpenResume }: { onClose: () => 
         run: () => work.open(WORK, i),
       })),
     ],
-    [mode, setMode, webglOk, palette, setPalette, work, onOpenResume],
+    [mode, setMode, webglOk, palette, setPalette, work, onOpenResume, onOpenTree],
   );
   const found = useMemo(() => search(commands, query), [commands, query]);
   const current = Math.min(at, found.length - 1);

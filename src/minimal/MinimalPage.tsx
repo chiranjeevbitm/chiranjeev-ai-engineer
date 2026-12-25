@@ -4,14 +4,15 @@ import { lazy, Suspense, useState, type ReactNode } from "react";
 import "@fontsource-variable/host-grotesk";
 import Contact from "../components/Contact";
 import CaseStudies from "../components/work/CaseStudies";
+import { roleItems } from "../data/roles";
 import WorkList from "../components/work/WorkList";
 import LiveLists from "../components/work/LiveLists";
 import LiveButton from "../components/work/LiveButton";
 import { MAILTO } from "../data/contact";
-import { articles, education, timeline } from "../data/experience";
+import { articles, education } from "../data/experience";
 import { certifications } from "../data/projects";
 import { allSkills, awards, skillCategories } from "../data/skills";
-import { healthcareItems, healthcareMoreItems, projectItems, skillItems, type WorkItem } from "../data/work";
+import { healthcareItems, healthcareMoreItems, projectItems, skillItems } from "../data/work";
 import { useMode } from "../context/ModeContext";
 import { useTheme } from "../context/ThemeContext";
 import SceneBoundary from "./SceneBoundary";
@@ -25,27 +26,6 @@ const numbers = [
   { value: "4 to 2 weeks", label: "proposal turnaround after automation" },
   { value: "Top 0.5%", label: "on Kaggle, rank 1029 of 225K" },
 ];
-
-const ROLE_LINES: Record<string, string> = {
-  Deloitte: "Agentic AI, RAG and MCP systems in production",
-  "Tredence Inc.": "LLM item matching at 95% accuracy across 50K+ products",
-  Soroco: "ML models and A/B testing for process mining",
-  "Tata Consultancy Services": "Azure services and 1 TB-a-day data pipelines",
-};
-
-const roleItems: WorkItem[] = timeline.map((r) => ({
-  id: `role-${r.company}`,
-  title: r.company,
-  line: ROLE_LINES[r.company] ?? r.role,
-  status: r.period,
-  category: "Experience",
-  description: r.featured ?? "",
-  how: [],
-  groups: r.groups ?? [{ title: r.role, items: r.highlights }],
-  facts: [],
-  tags: [],
-  links: [],
-}));
 
 const minimalProjects = projectItems.filter((p) => p.id !== "rdvconet");
 const certOrgs = [...new Set(certifications.map((c) => c.org))].map((org) => ({ org, items: certifications.filter((c) => c.org === org) }));

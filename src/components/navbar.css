@@ -39,6 +39,10 @@
 }
 .nav-search { display: grid; place-items: center; width: 2.5rem; min-width: 2.5rem; height: 2.5rem; min-height: 2.5rem; border-radius: 50%; color: var(--text-muted); transition: color 0.18s ease, background-color 0.18s ease; }
 .nav-search:hover { color: var(--text); background: var(--row-hover); }
+.nav-tree { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; flex: none; width: 2.5rem; min-width: 2.5rem; height: 2.5rem; min-height: 2.5rem; border: 1px solid color-mix(in srgb, #d6477f 42%, transparent); border-radius: 999px; background: color-mix(in srgb, #ff7faa 13%, transparent); color: #b0305f; font-size: 0.875rem; font-weight: 600; white-space: nowrap; transition: background-color 0.18s ease, border-color 0.18s ease; }
+html.dark .nav-tree { color: #ffb3cb; }
+.nav-tree span { display: none; }
+.nav-tree:hover { background: color-mix(in srgb, #ff7faa 26%, transparent); border-color: #d6477f; }
 .nav-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; pointer-events: none; }
 .nav-menu-button { display: grid; place-items: center; width: 2.5rem; min-width: 2.5rem; height: 2.75rem; border-radius: 10px; }
 
@@ -100,7 +104,7 @@ html.dark .nav-resume { color: #10141b; }
   .nav-name-full { display: inline; }
   .nav-name-short { display: none; }
 }
-@media (min-width: 1180px) {
+@media (min-width: 1230px) {
   .site-nav-row { height: 4.5rem; padding: 0 1.5rem; }
   .nav-links { display: flex; }
   .nav-resume { display: inline-flex; }
@@ -108,13 +112,19 @@ html.dark .nav-resume { color: #10141b; }
 }
 
 /* No room for it in the bar: search is the first line of the menu. */
-@media (max-width: 429px) {
+@media (max-width: 469px) {
   .nav-search { display: none; }
   .nav-menu-search { display: flex; }
 }
+/* The narrowest bars drop the initials: Home is the first link of the menu. */
+@media (max-width: 409px) { .nav-name { display: none; } }
 @media (max-width: 350px) {
   .site-nav-row { gap: 0.4rem; padding: 0 0.5rem; }
   .nav-tools { gap: 0.15rem; }
   .nav-live-icon { font-size: 0.75rem; padding: 0 0.2rem; }
   .mode-toggle button { padding: 0 0.42rem; font-size: 0.75rem; }
+}
+@media (min-width: 1360px) {
+  .nav-tree { width: auto; padding: 0 1rem; }
+  .nav-tree span { display: inline; }
 }

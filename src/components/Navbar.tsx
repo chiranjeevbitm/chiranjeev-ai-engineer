@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, Search, X } from "lucide-react";
+import { Menu, Search, Trees, X } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import ModeToggle from "./ModeToggle";
 import LiveButton from "./work/LiveButton";
@@ -12,6 +12,7 @@ import "./navbar.css";
 interface NavbarProps {
   onOpenResume: () => void;
   onOpenMenu: () => void;
+  onOpenTree: () => void;
   activeSection?: string;
 }
 
@@ -26,10 +27,16 @@ const LINKS = [
 
 const KEYS = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
 
+/** Fetches the career tree while the pointer is still on its way to the click. */
+const warmTree = () => {
+  void import("./tree/CareerTree");
+  void import("../three/tree/TreeCanvas");
+};
+
 // The Minimal page leads with the work.
 const MINIMAL_LINKS = ["home", "projects", "healthcare", "experience", "skills", "contact"].map((s) => LINKS.find((l) => l.section === s)!);
 
-export default function Navbar({ onOpenResume, onOpenMenu, activeSection }: NavbarProps) {
+export default function Navbar({ onOpenResume, onOpenMenu, onOpenTree, activeSection }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { isMinimal } = useMode();
   const { openLive } = useWork();
@@ -100,6 +107,9 @@ export default function Navbar({ onOpenResume, onOpenMenu, activeSection }: Navb
         </nav>
 
         <div className="nav-tools">
+          <button type="button" className="nav-tree" onClick={onOpenTree} onPointerEnter={warmTree} onFocus={warmTree} aria-label="Career tree" aria-haspopup="dialog" title="My career as a 3D tree">
+            <Trees size={18} aria-hidden /> <span>Career tree</span>
+          </button>
           <LiveButton className="nav-live" />
           <button type="button" className="nav-live-icon" onClick={openLive} aria-label="Live work: pages and recent projects" aria-haspopup="dialog">
             <i className="live-dot live-dot-pulse" aria-hidden />
